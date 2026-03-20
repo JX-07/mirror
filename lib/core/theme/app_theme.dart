@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'app_colors.dart';
+import 'app_text_styles.dart';
+
+class AppTheme {
+  AppTheme._();
+
+  static ThemeData lightTheme = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.light,
+    primaryColor: AppColors.primaryBlue,
+    //color scheme
+    colorScheme: const ColorScheme.light(
+      primary: AppColors.primaryBlue,
+      onPrimary: AppColors.white,
+      primaryContainer: AppColors.white,
+      onPrimaryContainer: AppColors.primaryBlue,
+
+      secondary: AppColors.green,
+      tertiary: AppColors.yellow,
+
+      surface: AppColors.background,
+      onSurface: AppColors.primaryBlue,
+
+      error: AppColors.white,
+      onError: AppColors.red,
+
+      outline: AppColors.lightGrey,
+    ),
+
+    navigationBarTheme: NavigationBarThemeData(
+      indicatorColor: Colors.transparent,
+      indicatorShape: CircleBorder(),
+      iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>(
+        (states) => IconThemeData(
+          size: 35,
+          color: states.contains(WidgetState.selected)
+              ? AppColors.primaryBlue
+              : AppColors.lightGrey,
+        ),
+      ),
+    ),
+
+    appBarTheme: AppBarTheme(
+      backgroundColor: AppColors.background,
+      actionsPadding: EdgeInsets.symmetric(horizontal: 16),
+      toolbarHeight: 68,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: AppTextStyles.pageTitle,
+    ),
+
+    textTheme: const TextTheme(
+      titleLarge: AppTextStyles.pageTitle,
+      titleMedium: AppTextStyles.elementTitle,
+      headlineLarge: AppTextStyles.heading1,
+      headlineMedium: AppTextStyles.heading2,
+      labelLarge: AppTextStyles.button,
+      bodyLarge: AppTextStyles.paragraph,
+    ),
+
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        textStyle: AppTextStyles.button,
+        backgroundColor: AppColors.primaryBlue,
+        foregroundColor: AppColors.white,
+        padding: EdgeInsets.all(20.0),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26.0),
+        ),
+      ),
+    ),
+
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        textStyle: AppTextStyles.button,
+        padding: EdgeInsets.all(20.0),
+        side: BorderSide(color: AppColors.primaryBlue, width: 2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26.0),
+        ),
+      ),
+    ),
+
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: AppColors.primaryBlue,
+        padding: EdgeInsets.all(15.0),
+        backgroundColor: AppColors.white,
+        shadowColor: AppColors.shadow,
+        elevation: 1.0,
+        iconSize: 25.0,
+        shape: CircleBorder(),
+      ),
+    ),
+
+    dividerTheme: DividerThemeData(
+      color: AppColors.lightGrey,
+      indent: 16,
+      endIndent: 16,
+      thickness: 2,
+      radius: BorderRadius.circular(16),
+    ),
+
+    
+  );
+}
