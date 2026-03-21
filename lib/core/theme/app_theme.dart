@@ -22,8 +22,8 @@ class AppTheme {
       surface: AppColors.background,
       onSurface: AppColors.primaryBlue,
 
-      error: AppColors.white,
-      onError: AppColors.red,
+      onError: AppColors.white,
+      error: AppColors.red,
 
       outline: AppColors.lightGrey,
     ),
@@ -94,6 +94,18 @@ class AppTheme {
       ),
     ),
 
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        textStyle: AppTextStyles.button,
+        backgroundColor: AppColors.primaryBlue,
+        foregroundColor: AppColors.white,
+        padding: EdgeInsets.all(20.0),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26.0),
+        )
+      )
+    ),
+
     dividerTheme: DividerThemeData(
       color: AppColors.lightGrey,
       indent: 16,
@@ -102,6 +114,28 @@ class AppTheme {
       radius: BorderRadius.circular(16),
     ),
 
-    
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: TextStyle(color: AppColors.hintText),
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8.0),
+        borderSide: BorderSide(color: AppColors.lightGrey),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8.0),
+        borderSide: BorderSide(color: AppColors.lightGrey),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8.0),
+        borderSide: BorderSide(color: AppColors.red),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8.0),
+        borderSide: BorderSide(color: AppColors.red),
+      ),
+      prefixIconColor: WidgetStateColor.resolveWith((states) {
+        return states.contains(WidgetState.error) ? AppColors.red : AppColors.primaryBlue;
+      })
+    )
   );
 }
