@@ -61,13 +61,9 @@ class AppTheme {
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        textStyle: AppTextStyles.button,
-        backgroundColor: AppColors.primaryBlue,
-        foregroundColor: AppColors.white,
-        padding: EdgeInsets.all(20.0),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(26.0),
-        ),
+        textStyle: AppTextStyles.paragraph,
+        alignment: Alignment.centerRight,
+        foregroundColor: AppColors.primaryBlue,
       ),
     ),
 

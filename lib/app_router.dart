@@ -1,12 +1,17 @@
 import 'package:go_router/go_router.dart';
 import 'package:kakitravel/features/tests.dart';
+import 'package:kakitravel/features/welcome/login.dart';
 import 'package:kakitravel/features/discover/discover.dart';
 import 'package:kakitravel/features/home/home.dart';
 import 'package:kakitravel/features/main_shell.dart';
 
 final appRouter = GoRouter(
-  initialLocation: '/tests',
+  initialLocation: '/login',
   routes: [
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const Login(),
+    ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),
       routes: [
