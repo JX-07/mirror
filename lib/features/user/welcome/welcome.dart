@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kakitravel/features/welcome/login.dart';
+import 'package:kakitravel/features/user/welcome/login.dart';
 
 class Welcome extends StatelessWidget {
   const Welcome({super.key});

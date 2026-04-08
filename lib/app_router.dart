@@ -1,11 +1,11 @@
 import 'package:go_router/go_router.dart';
-import 'package:kakitravel/features/tests.dart';
-import 'package:kakitravel/features/welcome/welcome.dart';
-import 'package:kakitravel/features/welcome/login.dart';
-import 'package:kakitravel/features/welcome/sign_up.dart';
-import 'package:kakitravel/features/discover/discover.dart';
-import 'package:kakitravel/features/home/home.dart';
-import 'package:kakitravel/features/main_shell.dart';
+import 'package:kakitravel/features/user/tests.dart';
+import 'package:kakitravel/features/user/welcome/welcome.dart';
+import 'package:kakitravel/features/user/welcome/login.dart';
+import 'package:kakitravel/features/user/welcome/sign_up.dart';
+import 'package:kakitravel/features/user/discover/discover.dart';
+import 'package:kakitravel/features/user/home/home.dart';
+import 'package:kakitravel/features/user/main_shell.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/welcome',

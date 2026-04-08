@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:kakitravel/features/welcome/login.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kakitravel/features/user/welcome/login.dart';
 
 class SignUp extends StatefulWidget {
   const SignUp({super.key});
@@ -105,7 +106,10 @@ class _SignUpState extends State<SignUp> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          // TODO: Implement actual signup logic
+                          context.go('/home');
+                        },
                         child: Text('Create Account'),
                       ),
                     ),
