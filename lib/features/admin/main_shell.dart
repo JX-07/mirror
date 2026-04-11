@@ -25,8 +25,9 @@ class MainShell extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               border: Border(
-                right: BorderSide(color: Theme.of(context).colorScheme.outline),
+                right: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.0),
               ),
+              color: Theme.of(context).colorScheme.surface,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 40),
             width: MediaQuery.of(context).size.width * 0.2,
@@ -77,24 +78,25 @@ class MainShell extends StatelessWidget {
             child: Column(
               children: [
                 Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.0),
+                    ),
+                    color: Theme.of(context).colorScheme.surface,
+                  ),
                   height: 70,
-                  color: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Row(
                     children: [
                       Text(
                         'KakiTravel Admin Panel',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const Spacer(),
                       PopupMenuButton<String>(
                         offset: const Offset(0, 56),
                         child: Row(
-                          children: const [
+                          children: [
                             CircleAvatar(
                               radius: 18,
                               child: Icon(Icons.person),
@@ -102,10 +104,7 @@ class MainShell extends StatelessWidget {
                             SizedBox(width: 12),
                             Text(
                               'Admin User',
-                              style: TextStyle(
-                                color: Color(0xff1a4d8c),
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: Theme.of(context).textTheme.headlineMedium,
                             ),
                           ],
                         ),
@@ -117,10 +116,6 @@ class MainShell extends StatelessWidget {
                     ],
                   ),
                 ),
-
-                // Bottom border line
-                Container(color: Theme.of(context).colorScheme.outline, height: 1.0),
-
                 // PAGE CONTENT
                 Expanded(child: child),
               ],
@@ -141,43 +136,43 @@ class MainShell extends StatelessWidget {
   }) {
     final isSelected = selectedIndex == index;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Material(
         color: isSelected
             ? Theme.of(context).colorScheme.primary
             : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadiusGeometry.circular(16)),
-        leading: Icon(
-          icon,
-          size: 25,
-          color: isSelected
-              ? Theme.of(context).colorScheme.onPrimary
-              : Theme.of(context).colorScheme.primary,
-        ),
-        title: Text(
-          label,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          onTap: onTap,
+          selected: isSelected,
+          mouseCursor: SystemMouseCursors.click,
+          leading: Icon(
+            icon,
+            size: 25,
+            color: isSelected
+                ? Theme.of(context).colorScheme.onPrimary
+                : Theme.of(context).colorScheme.primary,
+          ),
+          title: Text(
+            label,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
             color: isSelected
                 ? Theme.of(context).colorScheme.onPrimary
                 : Theme.of(context).colorScheme.primary,
           ),
         ),
-        selected: isSelected,
-        onTap: onTap,
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          size: 18,
-          color: isSelected
-              ? Theme.of(context).colorScheme.onPrimary
-              : Theme.of(context).colorScheme.primary,
-        ),
       ),
     );
   }
+
 }
