@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:kakitravel/apps/user/user_app.dart';
 import 'package:kakitravel/apps/admin/admin_app.dart';
+import 'package:kakitravel/core/services/supabase_service.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const AdminApp());
+  
+  await SupabaseService.initialize();
+  
+  runApp(const UserApp());
 }

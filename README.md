@@ -4,6 +4,13 @@ MAD Assignment
 
 ## Getting Started
 
+BEFORE DOING ANYTHING: you will see a lot of errors. RUN TERMINAL flutter pub add 
+- this is to add all dependencies/packages needed 
+
+TO CHANGE TO ADMIN/USER: at main.dart file, change AdminApp() / UserApp()
+Admin -> use web browser to opem 
+User -> use phone 
+
 1. I've set multiple themes at the app_theme file, so you guys can just use them in general by:
     - Theme.of(context).colorScheme.xxx for Colors
     - Theme.of(context).textTheme.xxx for TextStyles

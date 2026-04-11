@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakitravel/features/user/welcome/sign_up.dart';
+import 'package:kakitravel/core/services/auth_service.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -10,11 +11,51 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
-  final Key? formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController emailCtrl = TextEditingController();
   final TextEditingController passwordCtrl = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isLoading = false;
+  final AuthService _authService = AuthService();
 
+  void _login() async {
+    if (!formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await _authService.tableLogin(
+        email: emailCtrl.text.trim(),
+        password: passwordCtrl.text,
+      );
+
+      if (mounted) {
+        context.go('/home'); // Assumes '/home' route exists
+      }
+    } catch (e) {
+      if (mounted) {
+        String errorMessage = e.toString();
+        
+        // Clean up error message if needed
+        if (errorMessage.contains('email not found')) {
+          errorMessage = 'Email not found';
+        } else if (errorMessage.contains('password wrong')) {
+          errorMessage = 'Password wrong';
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +141,14 @@ class _LoginState extends State<Login> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
-                          // TODO: Implement actual authentication logic
-                          context.go('/home');
-                        },
-                        child: Text('Log In'),
+                        onPressed: _isLoading ? null : _login,
+                        child: _isLoading 
+                          ? const SizedBox(
+                              height: 20, 
+                              width: 20, 
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
+                            ) 
+                          : const Text('Log In'),
                       ),
                     ),
                     Row(
