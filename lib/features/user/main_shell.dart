@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 class MainShell extends StatelessWidget {
@@ -11,7 +12,7 @@ class MainShell extends StatelessWidget {
     if (location.startsWith('/explore')) return 1;
     if (location.startsWith('/trips')) return 2;
     if (location.startsWith('/translate')) return 3;
-    if (location.startsWith('/user')) return 4;
+    if (location.startsWith('/profile')) return 4;
     return 0;
   }
 
@@ -32,7 +33,7 @@ class MainShell extends StatelessWidget {
             case 3:
               context.go('/translate');
             case 4:
-              context.go('/user');
+              context.go('/profile');
           }
         },
         labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
@@ -70,7 +71,7 @@ class MainShell extends StatelessWidget {
               padding: const EdgeInsets.all(8.0),
               child: Icon(Icons.person_rounded),
             ),
-            label: 'User',
+            label: 'Profile',
           ),
         ],
       ),

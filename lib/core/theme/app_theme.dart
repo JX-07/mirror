@@ -81,11 +81,11 @@ class AppTheme {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: AppColors.primaryBlue,
-        padding: EdgeInsets.all(15.0),
+        padding: EdgeInsets.all(8.0),
         backgroundColor: AppColors.white,
         shadowColor: AppColors.shadow,
         elevation: 1.0,
-        iconSize: 25.0,
+        iconSize: 26.0,
         shape: CircleBorder(),
       ),
     ),

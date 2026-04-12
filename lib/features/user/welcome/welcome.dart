@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kakitravel/features/user/welcome/login.dart';
+import 'package:go_router/go_router.dart';
 
 class Welcome extends StatelessWidget {
   const Welcome({super.key});
@@ -8,10 +8,7 @@ class Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => Login()),
-        );
+        context.go('/login');
       },
       child: Scaffold(
         body: Column(

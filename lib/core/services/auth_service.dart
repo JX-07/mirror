@@ -3,6 +3,7 @@ import 'package:kakitravel/core/services/supabase_service.dart';
 
 class AuthService {
   final SupabaseClient _client = SupabaseService.client;
+  static Map<String, dynamic>? currentUserData;
 
   // Sign Up
   Future<AuthResponse> signUp({
@@ -54,6 +55,7 @@ class AuthService {
       throw 'password wrong';
     }
 
+    currentUserData = response;
     return response;
   }
 
@@ -75,10 +77,12 @@ class AuthService {
     }
 
     // 2. Insert new user
-    await _client.from('user').insert({
+    final newUser = await _client.from('user').insert({
       'email': email,
       'username': username,
       'password': password,
-    });
+    }).select().single();
+
+    currentUserData = newUser;
   }
 }

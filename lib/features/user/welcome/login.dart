@@ -58,6 +58,14 @@ class _LoginState extends State<Login> {
   }
 
   @override
+  void dispose() {
+    // TODO: implement dispose
+    super.dispose();
+    emailCtrl.dispose();
+    passwordCtrl.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -163,7 +171,7 @@ class _LoginState extends State<Login> {
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed: () {
-                          Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => SignUp()));
+                          context.go('/signup');
                         },
                         child: Text('Create Account'),
                       ),

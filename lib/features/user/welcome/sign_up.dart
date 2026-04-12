@@ -33,9 +33,9 @@ class _SignUpState extends State<SignUp> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Account created successfully!'),
-            backgroundColor: Colors.green,
+            backgroundColor: Theme.of(context).colorScheme.secondary,
           ),
         );
         context.go('/home');
@@ -45,7 +45,7 @@ class _SignUpState extends State<SignUp> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -54,6 +54,15 @@ class _SignUpState extends State<SignUp> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  @override
+  void dispose() {
+    // TODO: implement dispose
+    super.dispose();
+    usernameCtrl.dispose();
+    emailCtrl.dispose();
+    passwordCtrl.dispose();
   }
 
   @override
@@ -179,7 +188,7 @@ class _SignUpState extends State<SignUp> {
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed: () {
-                          context.pushReplacement('/login');
+                          context.go('/login');
                         },
                         child: Text('Log In'),
                       ),
