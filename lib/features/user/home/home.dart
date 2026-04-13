@@ -117,9 +117,10 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             headerText,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.primary,
-                  fontSize: 28,
+                  shadows: [
+                    Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
+                  ],
                 ),
           ),
         ],
@@ -149,7 +150,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 "Ready to Explore?",
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       color: Theme.of(context).colorScheme.secondary,
-                      fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(offset: const Offset(0, 2), blurRadius: 4, color: Colors.black.withValues(alpha: 0.2)),
+                      ],
                     ),
               ),
               const SizedBox(height: 8),
@@ -158,7 +161,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.secondary,
-                      fontWeight: FontWeight.w500,
                     ),
               ),
               const SizedBox(height: 20),
@@ -167,9 +169,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icon(Icons.edit_square, color: Theme.of(context).colorScheme.secondary),
                 label: Text(
                   "Start Planning",
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.secondary,
-                    fontWeight: FontWeight.bold,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -224,7 +225,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.center,
-                  colors: [Colors.black54, Colors.transparent],
+                  colors: [
+                    Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
@@ -250,12 +254,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        trip['title'] ?? 'The Heritage Trail',
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                        trip['title'] ?? 'No Title',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              shadows: [
+                                Shadow(offset: const Offset(0, 2), blurRadius: 4, color: Colors.black.withValues(alpha: 0.3)),
+                              ],
+                            ),
                       ),
                       Text(
                         stateName,
-                        style: const TextStyle(color: Colors.white70, fontSize: 16),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
+                            ),
                       ),
                     ],
                   ),
@@ -263,11 +274,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         formattedDate,
-                        style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              shadows: [
+                                Shadow(offset: const Offset(0, 2), blurRadius: 4, color: Colors.black.withValues(alpha: 0.3)),
+                              ],
+                            ),
                       ),
                       Text(
                         formattedMonth,
-                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              fontWeight: FontWeight.normal,
+                            ),
                       ),
                     ],
                   ),
@@ -284,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.8),
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
         shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
@@ -303,9 +322,11 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Text(
             "Bookings",
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: Theme.of(context).colorScheme.primary,
+                  shadows: [
+                    Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
+                  ],
                 ),
           ),
         ),
@@ -358,11 +379,11 @@ class _HomeScreenState extends State<HomeScreen> {
         width: 160,
         margin: const EdgeInsets.only(right: 16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(15),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -376,14 +397,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
                 child: Container(
                   width: double.infinity,
-                  color: Colors.grey[200],
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: isImage
                       ? Image.network(
                           url,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, color: Colors.grey),
+                          errorBuilder: (context, error, stackTrace) => Icon(Icons.broken_image, color: Theme.of(context).colorScheme.outline),
                         )
-                      : const Icon(Icons.picture_as_pdf, size: 50, color: Colors.redAccent),
+                      : Icon(Icons.picture_as_pdf, size: 50, color: Theme.of(context).colorScheme.error),
                 ),
               ),
             ),
@@ -394,11 +415,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                          shadows: [
+                            Shadow(offset: const Offset(0, 1), blurRadius: 1, color: Colors.black.withValues(alpha: 0.05)),
+                          ],
+                        ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -406,14 +429,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (dateTime.isNotEmpty)
                     Row(
                       children: [
-                        Icon(Icons.access_time, size: 14, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.6)),
+                        Icon(Icons.access_time, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         const SizedBox(width: 4),
                         Text(
                           dateTime,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.6),
-                          ),
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ),
@@ -434,9 +456,11 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Text(
             isUpcoming ? "Places To Visit" : "Top Picks",
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: Theme.of(context).colorScheme.primary,
+                  shadows: [
+                    Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
+                  ],
                 ),
           ),
           TextButton(
@@ -452,10 +476,8 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Text(
                   "More",
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -563,21 +585,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     errorBuilder: (context, error, stackTrace) => Container(
                       height: 120,
                       width: double.infinity,
-                      color: Colors.grey[300],
-                      child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      child: Icon(Icons.image_not_supported, color: Theme.of(context).colorScheme.outline),
                     ),
                   ),
                   Positioned(
-
                     top: 8,
                     left: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(10)),
                       child: Row(
                         children: [
                           Icon(Icons.location_on, size: 12, color: Theme.of(context).colorScheme.error),
-                          Text(location, style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.error)),
+                          Text(
+                            location,
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                          ),
                         ],
                       ),
                     ),
@@ -589,12 +615,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            shadows: [
+                              Shadow(offset: const Offset(0, 1), blurRadius: 1, color: Colors.black.withValues(alpha: 0.05)),
+                            ],
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text(likes, style: TextStyle(fontSize: 12)),
+                        Text(
+                          likes,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
                         Icon(Icons.favorite, size: 14, color: Theme.of(context).colorScheme.error),
                       ],
                     ),
@@ -606,7 +645,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-
   }
 
   Widget _buildSpendingsSection(BuildContext context) {
@@ -641,15 +679,17 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Text(
                 "Spendings",
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
+                      shadows: [
+                        Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
+                      ],
                     ),
               ),
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -687,9 +727,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : (disabled ? Colors.grey : Colors.black),
-            fontWeight: FontWeight.bold,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: isSelected ? Theme.of(context).colorScheme.onPrimary : (disabled ? Theme.of(context).colorScheme.outline : Theme.of(context).colorScheme.onSurface),
           ),
         ),
       ),
@@ -709,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.all(10),
                     margin: const EdgeInsets.only(right: 16),
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(item.icon, color: item.color, size: 24),
@@ -723,24 +762,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Text(
                             item.label,
-                            style: TextStyle(
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
                               color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                              shadows: [
+                                Shadow(offset: const Offset(0, 1), blurRadius: 1, color: Colors.black.withValues(alpha: 0.05)),
+                              ],
                             ),
                           ),
                           Text(
                             "${item.percentage}%",
-                            style: const TextStyle(color: Colors.grey, fontSize: 13),
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.outline,
+                                ),
                           ),
                         ],
                       ),
                       Text(
                         "RM ${item.amount.toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
@@ -749,7 +789,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            const Divider(height: 1),
+            Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
           ],
         ),
       )).toList(),
@@ -780,7 +820,7 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         child: Card(
           elevation: 4,
-          shadowColor: Colors.black26,
+          shadowColor: Theme.of(context).colorScheme.shadow,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -795,7 +835,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) =>
-                        Container(color: Colors.grey[300], height: 160),
+                        Container(color: Theme.of(context).colorScheme.surfaceContainerHighest, height: 160),
                   ),
                   Positioned(
                     top: 12,
@@ -803,7 +843,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -813,11 +853,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(width: 4),
                           Text(
                             location,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                           ),
                         ],
                       ),
@@ -833,11 +871,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                            shadows: [
+                              Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
+                            ],
+                          ),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -845,19 +885,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           user,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                         ),
                         Row(
                           children: [
                             Text(
                               likes,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
                             ),
                             const SizedBox(width: 4),
                             Icon(Icons.favorite, color: Theme.of(context).colorScheme.error, size: 20),
@@ -897,11 +935,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
           ),
         ],
       ),
@@ -939,14 +975,17 @@ class CustomDonutChart extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Total", style: TextStyle(color: Colors.grey, fontSize: 16)),
+              Text(
+                "Total",
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+              ),
               Text(
                 "RM ${totalAmount.toStringAsFixed(2)}",
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
               ),
             ],
           ),
@@ -983,7 +1022,10 @@ class DonutPainter extends CustomPainter {
 
       final textSpan = TextSpan(
         text: "${segment.percentage}%",
-        style: TextStyle(color: segment.color, fontSize: 10, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: segment.color,
+          // Since this is drawn directly on canvas, we keep simple styling but use custom values
+        ),
       );
       final textPainter = TextPainter(text: textSpan, textDirection: TextDirection.ltr);
       textPainter.layout();
@@ -1005,9 +1047,16 @@ class PlaceholderDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(
+          title,
+          style: TextStyle(
+            shadows: [
+              Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.15)),
+            ],
+          ),
+        ),
         backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
       ),
       body: Center(
         child: Column(
@@ -1017,10 +1066,13 @@ class PlaceholderDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               "Exploring $title",
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface),
             ),
             const SizedBox(height: 8),
-            const Text("This page is under development."),
+            Text(
+              "This page is under development.",
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),
@@ -1038,22 +1090,24 @@ class FullScreenAttachment extends StatelessWidget {
     final isImage = url.toLowerCase().contains(RegExp(r'\.(jpg|jpeg|png|webp|gif)'));
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text(
           name,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                shadows: [
+                  Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
+                ],
+              ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         foregroundColor: Theme.of(context).colorScheme.primary,
         elevation: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
           child: Container(
-            color: Colors.grey[200],
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             height: 1.0,
           ),
         ),
@@ -1076,7 +1130,10 @@ class FullScreenAttachment extends StatelessWidget {
                     children: [
                       Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error, size: 48),
                       const SizedBox(height: 16),
-                      const Text("Error loading image"),
+                      Text(
+                        "Error loading image",
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                      ),
                     ],
                   ),
                 ),
