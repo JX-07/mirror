@@ -30,7 +30,7 @@ class MainShell extends StatelessWidget {
               color: Theme.of(context).colorScheme.surface,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 40),
-            width: MediaQuery.of(context).size.width * 0.2,
+            width: MediaQuery.of(context).size.width * 0.18,
             child: Column(
               children: [
                 Image.asset(

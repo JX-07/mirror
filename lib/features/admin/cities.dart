@@ -25,8 +25,9 @@ class _CitiesState extends State<Cities> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 20.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
         child: Column(
+          spacing: 24,
           // header
           children: [
             Row(
@@ -34,20 +35,17 @@ class _CitiesState extends State<Cities> {
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 14,
                   children: [
                     Text(
                       'Cities Management',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleLarge?.copyWith(color: Colors.black),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.black
+                      ),
                     ),
-                    const SizedBox(height: 5),
                     Text(
                       'Manage cities and region',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.black54,
-                        fontSize: 15,
-                      ),
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ],
                 ),
@@ -56,152 +54,154 @@ class _CitiesState extends State<Cities> {
                   children: [
                     ElevatedButton(
                       onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: Size(20, 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                      child: const Text("+  Add A New City"),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 30),
-
-            Column(
-              children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 800,
-                      child: TextField(
-                        decoration: InputDecoration(
-                          hintText: 'Search city...',
-                          prefixIcon: Icon(Icons.search),
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                  ],
-                ),
-
-                SizedBox(height: 10),
-                // tags popup menu
-                Row(
-                  children: [
-                    PopupMenuButton<String>(
-                      onSelected: (value) {},
-                      itemBuilder: (BuildContext context) => [
-                        const PopupMenuItem(
-                          value: "Culture",
-                          child: Text("Culture"),
-                        ),
-
-                        const PopupMenuItem(
-                          value: "Nature",
-                          child: Text("Nature"),
-                        ),
-
-                        const PopupMenuItem(value: "Food", child: Text("Food")),
-
-                        const PopupMenuItem(
-                          value: "Shopping",
-                          child: Text("Shopping"),
-                        ),
-                      ],
-                      child: OutlinedButton.icon(
-                        onPressed: null,
-                        label: Text(
-                          "Tags",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.white,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F7D5A),
-                          foregroundColor: Color(0xfff2f3f4),
-
-                          minimumSize: Size(20, 10),
-                          side: const BorderSide(color: Colors.transparent),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.circular(13),
-                          ),
-                        ),
-                        icon: Icon(
-                          Icons.keyboard_arrow_down,
-                          color: Color(0xfff2f3f4),
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(width: 15),
-                    // status pup up menu
-                    PopupMenuButton<String>(
-                      onSelected: (value) {},
-                      itemBuilder: (BuildContext context) => [
-                        const PopupMenuItem(
-                          value: "Culture",
-                          child: Text("Culture"),
-                        ),
-
-                        const PopupMenuItem(
-                          value: "Nature",
-                          child: Text("Nature"),
-                        ),
-
-                        const PopupMenuItem(value: "Food", child: Text("Food")),
-
-                        const PopupMenuItem(
-                          value: "Shopping",
-                          child: Text("Shopping"),
-                        ),
-                      ],
-                      child: OutlinedButton.icon(
-                        onPressed: null,
-                        label: Text(
-                          "State",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.white,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F7D5A),
-                          foregroundColor: Color(0xfff2f3f4),
-
-                          minimumSize: Size(20, 10),
-                          side: const BorderSide(color: Colors.transparent),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.circular(13),
-                          ),
-                        ),
-                        icon: Icon(
-                          Icons.keyboard_arrow_down,
-                          color: Color(0xfff2f3f4),
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        spacing: 8,
+                        children: [
+                          Icon(Icons.add_rounded), 
+                          Text('Add New City'),
+                        ]
                       ),
                     ),
                   ],
                 ),
               ],
             ),
+            //search and filter
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: Theme.of(context).colorScheme.onPrimary,
+                boxShadow: [
+                  BoxShadow(
+                    color: Theme.of(context).colorScheme.primary.withAlpha(40),
+                    blurRadius: 2,
+                    offset: const Offset(1, 2),
+                  )
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+              child: Column(
+                spacing: 16,
+                children: [
+                  TextField(
+                    decoration: InputDecoration(
+                      hintText: 'Search city...',
+                      prefixIcon: Icon(Icons.search),
+                      filled: true,
+                      fillColor: Theme.of(context).colorScheme.surface,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                      isDense: true,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outline, 
+                        ),
+                      )
+                    ),
+                  ),
+                  // tags popup menu
+                  Row(
+                    spacing: 16,
+                    children: [
+                      PopupMenuButton<String>(
+                        offset: Offset(-1, 4),
+                        onSelected: (value) {},
+                        itemBuilder: (BuildContext context) => [
+                          const PopupMenuItem(
+                            value: "Culture",
+                            child: Text("Culture"),
+                          ),
 
-            const SizedBox(height: 30),
+                          const PopupMenuItem(
+                            value: "Nature",
+                            child: Text("Nature"),
+                          ),
+
+                          const PopupMenuItem(
+                            value: "Food",
+                            child: Text("Food")
+                          ),
+
+                          const PopupMenuItem(
+                            value: "Shopping",
+                            child: Text("Shopping"),
+                          ),
+                        ],
+                        child: OutlinedButton.icon(
+                          iconAlignment: IconAlignment.end,
+                          onPressed: null,
+                          label: Text(
+                            "Tags",
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                              backgroundColor: Theme.of(context).colorScheme.secondary,
+                              side: const BorderSide(color: Colors.transparent),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadiusGeometry.circular(16),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 14, horizontal: 20)
+                          ),
+                          icon: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                      // status pop up menu
+                      PopupMenuButton<String>(
+                        offset: Offset(-1, 4),
+                        onSelected: (value) {},
+                        itemBuilder: (BuildContext context) => [
+                          const PopupMenuItem(
+                            value: "Culture",
+                            child: Text("Culture"),
+                          ),
+
+                          const PopupMenuItem(
+                            value: "Nature",
+                            child: Text("Nature"),
+                          ),
+
+                          const PopupMenuItem(value: "Food", child: Text("Food")),
+
+                          const PopupMenuItem(
+                            value: "Shopping",
+                            child: Text("Shopping"),
+                          ),
+                        ],
+                        child: OutlinedButton.icon(
+                          iconAlignment: IconAlignment.end,
+                          onPressed: null,
+                          label: Text(
+                            "State",
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                              backgroundColor: Theme.of(context).colorScheme.secondary,
+                              side: const BorderSide(color: Colors.transparent),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadiusGeometry.circular(16),
+                              ),
+                              padding: EdgeInsets.symmetric(vertical: 14, horizontal: 20)
+                          ),
+                          icon: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+            ),
 
             FutureBuilder<List<Map<String, dynamic>>>(
               future: fetchCities(),
@@ -222,7 +222,7 @@ class _CitiesState extends State<Cities> {
                     crossAxisCount: 4,
                     crossAxisSpacing: 15,
                     mainAxisSpacing: 15,
-                    childAspectRatio: 0.58,
+                    childAspectRatio: 0.65,
                   ),
                   itemBuilder: (context, index) {
                     final city = cities[index];
@@ -230,8 +230,7 @@ class _CitiesState extends State<Cities> {
                     String city_name = "${city["city_name"]}";
                     String city_desc = "${city["desc"]}";
 
-                    String state_name =
-                        city['states']?['state_name']?.toString() ?? "No State";
+                    String state_name = city['states']?['state_name']?.toString() ?? "No State";
 
                     String? cityPic = city["city_pic"]?.toString();
 
@@ -239,12 +238,12 @@ class _CitiesState extends State<Cities> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: Theme.of(context).colorScheme.outline.withAlpha(40)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withAlpha(10),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
+                            color: Theme.of(context).colorScheme.outline.withAlpha(40),
+                            blurRadius: 2,
+                            offset: const Offset(1, 2),
                           ),
                         ],
                       ),
@@ -257,14 +256,14 @@ class _CitiesState extends State<Cities> {
                             ),
                             child: Image.network(
                               cityPic ?? 'https://via.placeholder.com/150',
-                              height: 200,
+                              height: 180,
                               width: double.infinity,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
-                                  height: 250,
+                                  height: 180,
                                   width: double.infinity,
-                                  color: Colors.grey[200],
+                                  color: Theme.of(context).colorScheme.outline.withAlpha(40),
                                   child: const Icon(
                                     Icons.broken_image,
                                     color: Colors.grey,
@@ -274,123 +273,70 @@ class _CitiesState extends State<Cities> {
                             ),
                           ),
 
-                          Padding(
-                            padding: EdgeInsetsGeometry.all(12.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  city_name,
-                                  style: TextStyle(
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsetsGeometry.symmetric(vertical: 12.0, horizontal: 16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 6,
+                                children: [
+                                  Text(
+                                    city_name,
+                                    style: Theme.of(context).textTheme.titleMedium
                                   ),
-                                ),
 
-                                Text(
-                                  state_name,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(
-                                      0xff1a4d8c,
-                                    ).withValues(alpha: 0.5),
+                                  Text(
+                                    state_name,
+                                    style: Theme.of(context).textTheme.headlineMedium,
                                   ),
-                                ),
 
-                                SizedBox(height: 5),
-
-                                Text(
-                                  'Description',
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-
-                                Text(
-                                  city_desc,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w200,
-                                    color: Colors.black,
-                                  ),
-                                ),
-
-                                SizedBox(height: 15),
-
-                                Row(
-                                  children: [
-                                    Text(
-                                      'Tags: ',
-                                      style: TextStyle(
-                                        color: Colors.blueGrey,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                      ),
+                                  Text(
+                                    city_desc,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: Colors.black54,
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'Tags: ',
+                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  const Spacer(), // Spacer to push the buttons to the bottom
+
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    spacing: 10,
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          onPressed: () {},
+                                          label: Text("Edit"),
+                                          icon: Icon(Icons.edit)
+                                        ),
+                                      ),
+                                      OutlinedButton(
+                                        onPressed: () {},
+                                        style: OutlinedButton.styleFrom(
+                                          side: BorderSide(
+                                            color: Colors.grey.shade300,
+                                          ),
+                                        ),
+                                        child: Icon(Icons.delete),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-
-                          Spacer(), // make the components stick to bottom
-
-                          Row(
-                            children: [
-                              Padding(
-                                padding: EdgeInsetsGeometry.symmetric(vertical: 20 , horizontal: 10),
-                                child: Row(
-                                  children: [
-                                    ElevatedButton.icon(
-                                      onPressed: () {},
-                                      label: Text("Edit"),
-                                      icon: Icon(Icons.edit),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Color(0xff1a4d8c),
-                                        foregroundColor: Colors.white,
-                                        minimumSize: Size(200, 20),
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            15,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              Padding(
-                                padding: EdgeInsetsGeometry.all(5),
-                                child: Row(
-                                  children: [
-                                    ElevatedButton(
-                                      onPressed: () {},
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.white,
-                                        foregroundColor: Colors.black,
-                                        elevation: 0,
-                                        side: BorderSide(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                      ),
-                                      child: Icon(Icons.delete),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
