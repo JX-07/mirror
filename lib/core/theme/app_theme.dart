@@ -132,6 +132,15 @@ class AppTheme {
       prefixIconColor: WidgetStateColor.resolveWith((states) {
         return states.contains(WidgetState.error) ? AppColors.red : AppColors.primaryBlue;
       })
-    )
+    ),
+
+    dialogTheme: DialogThemeData(
+      titleTextStyle: AppTextStyles.elementTitle,
+      contentTextStyle: AppTextStyles.paragraph.copyWith(color: AppColors.primaryBlue),
+      backgroundColor: AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.0),
+      ),
+    ),
   );
 }

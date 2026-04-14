@@ -1,4 +1,9 @@
 import 'package:go_router/go_router.dart';
+import 'package:kakitravel/features/user/profile/budget.dart';
+import 'package:kakitravel/features/user/profile/edit_profile.dart';
+import 'package:kakitravel/features/user/profile/interests.dart';
+import 'package:kakitravel/features/user/profile/party.dart';
+import 'package:kakitravel/features/user/profile/preferences.dart';
 import 'package:kakitravel/features/user/profile/profile.dart';
 import 'package:kakitravel/features/user/tests.dart';
 import 'package:kakitravel/features/user/welcome/welcome.dart';
@@ -42,6 +47,26 @@ final appRouter = GoRouter(
         /*GoRoute(path: '/trips', builder: (context, state) => const DiscoverScreen()),
             GoRoute(path: '/translate', builder: (context, state) => const DiscoverScreen())*/
       ],
+    ),
+    GoRoute(
+      path: '/edit_profile',
+      builder: (context, state) => const EditProfile(),
+    ),
+    GoRoute(
+      path: '/preferences',
+      builder: (context, state) => const Preferences(),
+    ),
+    GoRoute(
+      path: '/party',
+      builder: (context, state) => const Party(),
+    ),
+    GoRoute(
+      path: '/budget',
+      builder: (context, state) => const Budget(),
+    ),
+    GoRoute(
+      path: '/interests',
+      builder: (context, state) => const Interests(),
     ),
     GoRoute(
       path: '/',
