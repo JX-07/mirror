@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:kakitravel/core/theme/app_colors.dart';
-import 'package:kakitravel/core/theme/app_text_styles.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Cities extends StatefulWidget {
@@ -11,7 +9,7 @@ class Cities extends StatefulWidget {
 }
 
 class _CitiesState extends State<Cities> {
-  List<String> SelectedTags = [];
+  List<String> selectedTags = [];
   final List<String> availableTags = ['Culture', 'Nature', 'Food', 'Adventure'];
 
   Future<List<Map<String, dynamic>>> fetchCities() async {
@@ -227,10 +225,10 @@ class _CitiesState extends State<Cities> {
                   itemBuilder: (context, index) {
                     final city = cities[index];
 
-                    String city_name = "${city["city_name"]}";
-                    String city_desc = "${city["desc"]}";
+                    String cityName = "${city["city_name"]}";
+                    String cityDesc = "${city["desc"]}";
 
-                    String state_name = city['states']?['state_name']?.toString() ?? "No State";
+                    String stateName = city['states']?['state_name']?.toString() ?? "No State";
 
                     String? cityPic = city["city_pic"]?.toString();
 
@@ -281,17 +279,17 @@ class _CitiesState extends State<Cities> {
                                 spacing: 6,
                                 children: [
                                   Text(
-                                    city_name,
+                                    cityName,
                                     style: Theme.of(context).textTheme.titleMedium
                                   ),
 
                                   Text(
-                                    state_name,
+                                    stateName,
                                     style: Theme.of(context).textTheme.headlineMedium,
                                   ),
 
                                   Text(
-                                    city_desc,
+                                    cityDesc,
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
                                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
