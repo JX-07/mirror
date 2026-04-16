@@ -102,6 +102,11 @@ class AppTheme {
       )
     ),
 
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      elevation: 2,
+
+    ),
+
     dividerTheme: DividerThemeData(
       color: AppColors.lightGrey,
       indent: 16,
