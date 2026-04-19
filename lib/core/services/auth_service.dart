@@ -64,7 +64,7 @@ class AuthService {
     return response;
   }
 
-  // Custom Table Sign Up
+  //user create account
   Future<void> tableSignUp({
     required String email,
     required String username,
@@ -103,22 +103,24 @@ class AuthService {
     final userId = currentUserData?['id'];
     if (userId == null) throw 'User session not found';
 
-    // Make sure we use 'profile_pic' to match your table column name
     String? imageUrl = currentUserData?['profile_pic'];
 
-    // 1. Upload new image to KakiTravel bucket
+    // upload new image to KakiTravel bucket
     if (imageFile != null) {
       final fileExt = imageFile.path.split('.').last;
-      final fileName = '${userId}_${DateTime.now().millisecondsSinceEpoch}.$fileExt';
+      final filePath = 'profiles/$userId.$fileExt';
 
-      // Path inside the bucket: profiles/filename.ext
-      final filePath = 'profiles/$fileName';
+      await _client.storage.from('KakiTravel').upload(
+        filePath,
+        imageFile,
+        fileOptions: const FileOptions(upsert: true), // Overwrites existing file
+      );
 
-      // Target the 'KakiTravel' bucket
-      await _client.storage.from('KakiTravel').upload(filePath, imageFile);
-
-      // Get the public URL
+      // Get public URL
       imageUrl = _client.storage.from('KakiTravel').getPublicUrl(filePath);
+
+      // Cache busting: Append a timestamp so the UI knows the image changed
+      imageUrl = '$imageUrl?t=${DateTime.now().millisecondsSinceEpoch}';
     }
 
     // 2. Update user table

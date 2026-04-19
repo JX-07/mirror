@@ -19,110 +19,136 @@ class MainShell extends StatelessWidget {
     final selectedIndex = _selectedIndex(context);
 
     return Scaffold(
-      body: Row(
-        children: [
-          // LEFT SIDEBAR
-          Container(
-            decoration: BoxDecoration(
-              border: Border(
-                right: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.0),
-              ),
-              color: Theme.of(context).colorScheme.surface,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 40),
-            width: MediaQuery.of(context).size.width * 0.2,
-            child: Column(
-              children: [
-                Image.asset(
-                  'assets/images/logo.webp',
-                  width: MediaQuery.of(context).size.width * 0.1,
-                ),
-                const Divider(),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    children: [
-                      _buildDestination(
-                        context: context,
-                        index: 0,
-                        selectedIndex: selectedIndex,
-                        label: 'Dashboard',
-                        icon: Icons.dashboard_rounded,
-                        onTap: () => context.go('/dashboard'),
-                      ),
-                      _buildDestination(
-                        context: context,
-                        index: 1,
-                        selectedIndex: selectedIndex,
-                        label: 'Cities',
-                        icon: Icons.location_city_rounded,
-                        onTap: () => context.go('/cities'),
-                      ),
-                      _buildDestination(
-                        context: context,
-                        index: 2,
-                        selectedIndex: selectedIndex,
-                        label: 'Location',
-                        icon: Icons.location_on_rounded,
-                        onTap: () => context.go('/locations'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // TOP BAR
-          Expanded(
-            child: Column(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.0),
-                    ),
-                    color: Theme.of(context).colorScheme.surface,
-                  ),
-                  height: 70,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Row(
-                    children: [
-                      Text(
-                        'KakiTravel Admin Panel',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const Spacer(),
-                      PopupMenuButton<String>(
-                        offset: const Offset(0, 56),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              child: Icon(Icons.person),
-                            ),
-                            SizedBox(width: 12),
-                            Text(
-                              'Admin User',
-                              style: Theme.of(context).textTheme.headlineMedium,
-                            ),
-                          ],
-                        ),
-                        itemBuilder: (context) => [
-                          const PopupMenuItem(value: 'profile', child: Text('User Page')),
-                          const PopupMenuItem(value: 'logout', child: Text('Log out')),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                // PAGE CONTENT
-                Expanded(child: child),
-              ],
-            ),
-          ),
-        ],
+      appBar: AppBar(
+        leading: Builder(
+          builder: (context) {
+            return InkWell(
+              customBorder: const CircleBorder(),
+              onTap: Scaffold.of(context).openDrawer,
+              child: Icon(Icons.menu_rounded),
+            );
+          },
+        ),
+        title: Text('Admin'),
       ),
+      drawer: Drawer(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 40),
+          child: Column(
+            children: [
+              Image.asset(
+                'assets/images/logo.webp',
+                width: MediaQuery.of(context).size.width * 0.4,
+              ),
+              const Divider(),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  children: [
+                    _buildDestination(
+                      context: context,
+                      index: 0,
+                      selectedIndex: selectedIndex,
+                      label: 'Dashboard',
+                      icon: Icons.dashboard_rounded,
+                      onTap: () => context.go('/dashboard'),
+                    ),
+                    _buildDestination(
+                      context: context,
+                      index: 1,
+                      selectedIndex: selectedIndex,
+                      label: 'Cities',
+                      icon: Icons.location_city_rounded,
+                      onTap: () => context.go('/cities'),
+                    ),
+                    _buildDestination(
+                      context: context,
+                      index: 2,
+                      selectedIndex: selectedIndex,
+                      label: 'Location',
+                      icon: Icons.location_on_rounded,
+                      onTap: () => context.go('/location'),
+                    ),
+                    _buildDestination(
+                      context: context,
+                      index: 3,
+                      selectedIndex: selectedIndex,
+                      label: 'Profile',
+                      icon: Icons.person_rounded,
+                      onTap: () => context.go('/'),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Material(
+                        borderRadius: BorderRadius.circular(16),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          leading: Icon(Icons.exit_to_app_rounded, size: 25),
+                          title: Text(
+                            'Logout',
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                          ),
+                          trailing: Icon(Icons.chevron_right_rounded, size: 18),
+                          iconColor: Theme.of(context).colorScheme.error,
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return AlertDialog(
+                                  title: Text('Logout'),
+                                  content: Text(
+                                    'Are you sure you want to log out?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => context.pop(),
+                                      // close popup
+                                      child: Text(
+                                        'Cancel',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodyLarge,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () {},
+                                      child: Text(
+                                        'Logout',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge
+                                            ?.copyWith(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.error,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: child,
     );
   }
 
@@ -174,5 +200,4 @@ class MainShell extends StatelessWidget {
       ),
     );
   }
-
 }
