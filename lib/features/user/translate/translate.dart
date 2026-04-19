@@ -117,12 +117,22 @@ class _TranslateState extends State<Translate> {
       if (available) {
         setState(() => _isListening = true);
         _speechToText.listen(onResult: (result) {
+          setState(() {
+            // Show the words as you speak so you know it's working!
+            _translatedText = result.recognizedWords;
+          });
           print("Recognized words: ${result.recognizedWords}"); // <-- ADD THIS
           if (result.finalResult) {
             _performTranslation(result.recognizedWords);
             setState(() => _isListening = false);
           }
-        });
+        },
+          listenOptions: SpeechListenOptions(
+            partialResults: true,
+            enableHapticFeedback: true,
+
+          ),
+        );
       } else {
         print("Speech service not available."); // <-- ADD THIS
       }

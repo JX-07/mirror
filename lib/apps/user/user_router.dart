@@ -33,7 +33,7 @@ final appRouter = GoRouter(
         GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
         GoRoute(path: '/explore', builder: (context, state) => const DiscoverScreen(),
         ),
-        GoRoute(path: '/translate', builder: (context, state) => const Translate())
+        GoRoute(path: '/translate', builder: (context, state) => const Translate()),
         GoRoute(path: '/trips', builder: (context, state) => const Trips()),
         GoRoute(path: '/tests', builder: (context, state) => const Tests()),
         GoRoute(path: '/profile', builder: (context, state) => const Profile()),
