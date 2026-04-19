@@ -18,8 +18,8 @@ import 'package:kakitravel/features/user/welcome/sign_up.dart';
 import 'package:kakitravel/features/user/discover/discover.dart';
 import 'package:kakitravel/features/user/home/home.dart';
 import 'package:kakitravel/features/user/main_shell.dart';
-
 import 'package:kakitravel/features/user/translate/translate.dart';
+import 'package:kakitravel/features/user/translate/translate_speech.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/welcome',
@@ -55,6 +55,8 @@ final appRouter = GoRouter(
     GoRoute(path: '/interests', builder: (context, state) => const Interests()),
     //discover routes
     GoRoute(path: '/saved', builder: (context, state) => const Saved()),
+    //translate routes 
+    GoRoute(path: '/translate_speech', builder: (context, state) => const TranslateSpeech()),
     //trip routes
     GoRoute(path: '/new_trip', builder: (context, state) => const NewTrip()),
     GoRoute(path: '/itinerary/:id', builder: (context, state) {
