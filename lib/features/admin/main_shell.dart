@@ -10,7 +10,7 @@ class MainShell extends StatelessWidget {
     final location = GoRouterState.of(context).uri.toString();
     if (location.startsWith('/dashboard')) return 0;
     if (location.startsWith('/cities')) return 1;
-    if (location.startsWith('/location')) return 2;
+    if (location.startsWith('/locations')) return 2;
     return 0;
   }
 
