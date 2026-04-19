@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakitravel/core/services/auth_service.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
@@ -30,7 +31,7 @@ class _TripsState extends State<Trips> {
 
       final response = await SupabaseService.client
           .from('trip')
-          .select('*, states(state_name)')
+          .select('*, states(state_name, state_pic)')
           .eq('user', userId)
           .order('trip_date', ascending: false);
 
@@ -178,6 +179,7 @@ class _TripsState extends State<Trips> {
                   final stateName = trip['states']?['state_name'] ?? 'Unknown State';
                   final tripDate = DateTime.parse(trip['trip_date']);
                   final formattedDate = DateFormat('dd MMMM yyyy').format(tripDate);
+                  final statePic = trip['states']?['state_pic'];
 
                   return Card(
                     margin: const EdgeInsets.only(bottom: 16),
@@ -195,7 +197,7 @@ class _TripsState extends State<Trips> {
                             height: 180,
                             width: double.infinity,
                             child: Image.network(
-                              "https://via.placeholder.com/600x400", // You might want to update this if you have trip images
+                              statePic,
                               fit: BoxFit.cover,
                               loadingBuilder: (context, child, loadingProgress) {
                                 if (loadingProgress == null) return child;
@@ -267,7 +269,9 @@ class _TripsState extends State<Trips> {
                                 child: SizedBox(
                                   width: double.infinity,
                                   child: ElevatedButton.icon(
-                                    onPressed: () {},
+                                    onPressed: () {
+                                      context.push('/itinerary/${trip['id']}');
+                                    },
                                     label: const Text('View Details'),
                                     iconAlignment: IconAlignment.end,
                                     icon: const Icon(Icons.chevron_right_rounded),
@@ -286,7 +290,9 @@ class _TripsState extends State<Trips> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () {
+          context.push('/new_trip');
+        },
         child: Icon(Icons.add_rounded, size: 26),
       ),
     );

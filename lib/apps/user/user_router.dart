@@ -7,6 +7,8 @@ import 'package:kakitravel/features/user/profile/party.dart';
 import 'package:kakitravel/features/user/profile/preferences.dart';
 import 'package:kakitravel/features/user/profile/profile.dart';
 import 'package:kakitravel/features/user/tests.dart';
+import 'package:kakitravel/features/user/trips/itinerary.dart';
+import 'package:kakitravel/features/user/trips/new_trip.dart';
 import 'package:kakitravel/features/user/trips/trips.dart';
 import 'package:kakitravel/features/user/welcome/welcome.dart';
 import 'package:kakitravel/features/user/welcome/login.dart';
@@ -48,6 +50,13 @@ final appRouter = GoRouter(
     GoRoute(path: '/interests', builder: (context, state) => const Interests()),
     //discover routes
     GoRoute(path: '/saved', builder: (context, state) => const Saved()),
+    //trip routes
+    GoRoute(path: '/itinerary/:id', builder: (context, state) {
+      final id = int.parse(state.pathParameters['id']!);
+      return Itinerary(tripId: id);
+    }),
+    GoRoute(path: '/new_trip', builder: (context, state) => const NewTrip()),
+    //default
     GoRoute(path: '/', redirect: (context, state) => '/welcome'),
   ],
 );

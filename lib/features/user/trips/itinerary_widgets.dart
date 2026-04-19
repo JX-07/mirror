@@ -11,14 +11,14 @@ Widget buildItinerary(BuildContext context, {
   required List<Map<String, dynamic>> places,
   required bool isPlacesLoading,
   required Function(Map<String, dynamic>) onTransportTap,
-  required Function(String, String) onRemarkUpdate,
-  required Function(String) onTimeTap,
-  required Function(String) onDeletePlace,
-  required Function(String) onAddPlace,
+  required Function(int, String) onRemarkUpdate,
+  required Function(int) onTimeTap,
+  required Function(int) onDeletePlace,
+  required Function(int) onAddPlace,
   required Function() onAddGallery,
   required Function(Map<String, dynamic>) onGalleryTap,
   required Function() onViewAllGallery,
-  required Function(String) onAddAttachment,
+  required Function(int) onAddAttachment,
   required Function(Map<String, dynamic>) onViewAttachment,
   required Function(Map<String, dynamic>) onDeleteAttachment,
 }) {
@@ -59,7 +59,7 @@ Widget buildItinerary(BuildContext context, {
           )
         else
           ScrollbarTheme(
-            data: const ScrollbarThemeData(crossAxisMargin: -40),
+            data: const ScrollbarThemeData(crossAxisMargin: -20),
             child: Scrollbar(
               controller: galleryController,
               thumbVisibility: true,
@@ -147,7 +147,6 @@ Widget buildItinerary(BuildContext context, {
               scrollDirection: Axis.horizontal,
               itemCount: totalDays + 1,
               itemBuilder: (context, index) {
-                // If totalDays is 0, we only want to show the "Add Day 1" button
                 if (totalDays == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(right: 24),
@@ -260,11 +259,12 @@ Widget buildItinerary(BuildContext context, {
               final bool isLast = index == places.length - 1;
               final location = place['location'];
               final city = location?['cities'];
+              final int placeId = place['id'] as int;
 
               return Column(
                 children: [
-                  if (index > 0)
-                    _buildTransportConnector(context, place, onTransportTap),
+                  _buildTransportConnector(context, place, onTransportTap),
+                  SizedBox(height: 16),
                   IntrinsicHeight(
                     child: Row(
                       children: [
@@ -292,6 +292,7 @@ Widget buildItinerary(BuildContext context, {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Column(
+                              spacing: 16,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
@@ -315,9 +316,8 @@ Widget buildItinerary(BuildContext context, {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 8),
                                 Column(
-                                  spacing: 4,
+                                  spacing: 8,
                                   children: [
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -329,9 +329,14 @@ Widget buildItinerary(BuildContext context, {
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        IconButton(
-                                          onPressed: () => onDeletePlace(place['id'].toString()),
-                                          icon: Icon(
+                                        TextButton(
+                                          onPressed: () => onDeletePlace(placeId),
+                                          style: ButtonStyle(
+                                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                              minimumSize: WidgetStatePropertyAll(Size.zero)
+                                          ),
+                                          child: Icon(
                                             Icons.delete_rounded,
                                             size: 20,
                                             color: Theme.of(context).colorScheme.error,
@@ -350,7 +355,7 @@ Widget buildItinerary(BuildContext context, {
                                         isDense: true,
                                         contentPadding: EdgeInsets.zero,
                                       ),
-                                      onSubmitted: (value) => onRemarkUpdate(place['id'].toString(), value),
+                                      onSubmitted: (value) => onRemarkUpdate(placeId, value),
                                     ),
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -377,7 +382,7 @@ Widget buildItinerary(BuildContext context, {
                                               color: Theme.of(context).colorScheme.primary,
                                             ),
                                             InkWell(
-                                              onTap: () => onTimeTap(place['id'].toString()),
+                                              onTap: () => onTimeTap(placeId),
                                               child: Container(
                                                 decoration: BoxDecoration(
                                                   color: Theme.of(context).colorScheme.outline.withAlpha(80),
@@ -385,7 +390,9 @@ Widget buildItinerary(BuildContext context, {
                                                 ),
                                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                                 child: Text(
-                                                  place['time'] ?? 'Set Time',
+                                                  place['visit_time'] != null
+                                                      ? (place['visit_time'] as String).substring(0, 5)
+                                                      : 'Set Time',
                                                   style: Theme.of(context).textTheme.bodyLarge,
                                                 ),
                                               ),
@@ -394,8 +401,7 @@ Widget buildItinerary(BuildContext context, {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 6),
-                                    _buildAttachmentSection(context, place, onAddAttachment, onViewAttachment, onDeleteAttachment),
+                                    _buildAttachmentSection(context, place, placeId, onAddAttachment, onViewAttachment, onDeleteAttachment),
                                   ],
                                 ),
                               ],
@@ -405,8 +411,6 @@ Widget buildItinerary(BuildContext context, {
                       ],
                     ),
                   ),
-                  if (!isLast)
-                    _buildTransportConnector(context, places[index + 1], onTransportTap),
                 ],
               );
             }),
@@ -414,7 +418,7 @@ Widget buildItinerary(BuildContext context, {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () => onAddPlace(selectedDay.toString()),
+              onPressed: () => onAddPlace(selectedDay),
               label: const Text('Add Place'),
               icon: const Icon(Icons.add_rounded),
               style: ElevatedButton.styleFrom(
@@ -429,10 +433,11 @@ Widget buildItinerary(BuildContext context, {
   );
 }
 
-Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> nextPlace, Function(Map<String, dynamic>) onTransportTap) {
-  final transport = nextPlace['transport'] ?? 'Select transport method';
-  final dist = nextPlace['distance'];
-  final time = nextPlace['travel_time'];
+Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> place, Function(Map<String, dynamic>) onTransportTap) {
+  final String? transport = place['transport'] as String?;
+  final String? dist = place['distance'] as String?;
+  final String? time = place['travel_time'] as String?;
+  final hasTransport = transport != null;
 
   return IntrinsicHeight(
     child: Row(
@@ -455,9 +460,9 @@ Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> nextP
                 color: Theme.of(context).colorScheme.onPrimary,
               ),
               child: InkWell(
-                onTap: () => onTransportTap(nextPlace),
+                onTap: () => onTransportTap(place),
                 child: Column(
-                  spacing: transport == 'Select transport method' ? 0 : 10,
+                  spacing: hasTransport ? 10 : 0,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -466,16 +471,16 @@ Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> nextP
                           crossAxisAlignment: CrossAxisAlignment.center,
                           spacing: 8,
                           children: [
-                            if (transport != 'Select transport method')
+                            if (hasTransport)
                               Icon(
                                 _getTransportIcon(transport),
                                 color: Theme.of(context).colorScheme.primary,
                               ),
                             Text(
-                              transport,
-                              style: transport == 'Select transport method'
-                                  ? Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey.shade600)
-                                  : Theme.of(context).textTheme.headlineLarge?.copyWith(height: 1.0),
+                              transport ?? 'Select transport method',
+                              style: hasTransport
+                                  ? Theme.of(context).textTheme.headlineLarge?.copyWith(height: 1.0)
+                                  : Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey.shade600),
                             ),
                           ],
                         ),
@@ -485,7 +490,7 @@ Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> nextP
                         ),
                       ],
                     ),
-                    if (transport != 'Select transport method' && (dist != null || time != null))
+                    if (hasTransport && (dist != null || time != null))
                       Row(
                         spacing: 10,
                         children: [
@@ -532,18 +537,19 @@ IconData _getTransportIcon(String transport) {
 }
 
 Widget _buildAttachmentSection(
-  BuildContext context,
-  Map<String, dynamic> place,
-  Function(String) onAddAttachment,
-  Function(Map<String, dynamic>) onViewAttachment,
-  Function(Map<String, dynamic>) onDeleteAttachment,
-) {
+    BuildContext context,
+    Map<String, dynamic> place,
+    int placeId,
+    Function(int) onAddAttachment,
+    Function(Map<String, dynamic>) onViewAttachment,
+    Function(Map<String, dynamic>) onDeleteAttachment,
+    ) {
   final hasAttachment = place['attachment'] != null;
   final attachmentName = place['attachment_name'] ?? 'Attachment';
 
   if (!hasAttachment) {
     return InkWell(
-      onTap: () => onAddAttachment(place['id'].toString()),
+      onTap: () => onAddAttachment(placeId),
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.onPrimary,
@@ -555,7 +561,7 @@ Widget _buildAttachmentSection(
           children: [
             const Icon(Icons.attach_file_rounded, color: Colors.grey),
             Text(
-              'Upload booking (PDF / Image)',
+              'Upload attachment',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey),
             ),
           ],
@@ -585,13 +591,14 @@ Widget _buildAttachmentSection(
                   color: Theme.of(context).colorScheme.outline.withAlpha(80),
                   borderRadius: BorderRadius.circular(12),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: place['attachment'].toLowerCase().endsWith('.pdf')
-                    ? const Icon(Icons.picture_as_pdf_outlined, color: Colors.red)
+                    ? Icon(Icons.picture_as_pdf_outlined, color: Theme.of(context).colorScheme.error)
                     : Image.network(
-                        place['attachment'],
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, size: 24),
-                      ),
+                  place['attachment'],
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, size: 24),
+                ),
               ),
               Expanded(
                 child: Text(
@@ -613,11 +620,14 @@ Widget _buildAttachmentSection(
           ),
         ),
       ),
-      IconButton(
+      TextButton(
         onPressed: () => onDeleteAttachment(place),
-        icon: Icon(Icons.remove_rounded, color: Theme.of(context).colorScheme.error, size: 20),
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(),
+        style: ButtonStyle(
+          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: WidgetStatePropertyAll(Size.zero)
+        ),
+        child: Icon(Icons.remove_rounded, color: Theme.of(context).colorScheme.error, size: 20),
       ),
     ],
   );
@@ -644,7 +654,6 @@ Widget buildExpenses(BuildContext context, {
           ],
         ),
       ),
-      // Placeholder for actual expenses list until logic is implemented
       const Center(child: Text('Expenses details coming soon...')),
     ],
   );
