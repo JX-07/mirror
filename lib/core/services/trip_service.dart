@@ -6,11 +6,12 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class TripService {
+  static final _client = SupabaseService.client;
+
   /// Fetches the user's closest upcoming or ongoing trip.
   /// Returns a Map of the trip data, or null if no trip is found.
   static Future<Map<String, dynamic>?> fetchCurrentTrip() async {
     try {
-      final client = SupabaseService.client;
       dynamic userId;
 
       // 1. Get the current user's ID (int8) from AuthService
@@ -25,7 +26,7 @@ class TripService {
 
       // 2. Query the database
       // We fetch trips to find the one that is currently ongoing or the next upcoming one
-      final response = await client
+      final response = await _client
           .from('trip')
           .select('*, states:state(state_name, state_pic)')
           .eq('user', userId)
@@ -71,9 +72,8 @@ class TripService {
   /// Path: trip -> trip_day -> trip_place -> attachment
   static Future<List<Map<String, dynamic>>> fetchTripBookings(int tripId) async {
     try {
-      final client = SupabaseService.client;
       
-      final response = await client
+      final response = await _client
           .from('trip_place')
           .select('*, trip_day!inner(*)')
           .eq('trip_day.trip', tripId)
@@ -89,10 +89,9 @@ class TripService {
   /// Fetches a list of highly rated or recent trips to display as "Top Picks".
   static Future<List<Map<String, dynamic>>> fetchTopPicks() async {
     try {
-      final client = SupabaseService.client;
       
       // Query only public trips, joining with user and states
-      final response = await client
+      final response = await _client
           .from('trip')
           .select('*, user:user(username), states:state(state_name, state_pic)')
           .eq('is_public', true)
@@ -110,11 +109,10 @@ class TripService {
   /// Fetches famous locations for the "Places to Visit" section, joining with cities.
   static Future<List<Map<String, dynamic>>> fetchFamousLocations({int? excludeStateId}) async {
     try {
-      final client = SupabaseService.client;
       
       // Standard Supabase join: RelationshipName(columns)
       // Assuming 'cities' is the relationship name for the 'city' foreign key.
-      final response = await client
+      final response = await _client
           .from('locations')
           .select('*, cities(city_name)')
           .order('likes', ascending: false)
@@ -126,13 +124,6 @@ class TripService {
       return [];
     }
   }
-}
-
-
-//-- breaking point 
-
-class TripService {
-  static final _client = SupabaseService.client;
 
   static Future<Map<String, dynamic>> getTripDetail(int tripId) async {
     return await _client
