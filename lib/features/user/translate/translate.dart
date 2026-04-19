@@ -133,19 +133,33 @@ class _TranslateState extends State<Translate> {
     }
   }
 
-  // The translation logic
+// 2. Update your translation method
   Future<void> _performTranslation(String input) async {
-    print("Attempting to translate: $input"); // <-- ADD THIS
+    // Create a model manager
+    final modelManager = OnDeviceTranslatorModelManager();
+
+    // Get the Language Enum (you already have the map)
+    final sourceLangEnum = _languageMap[sourceLang]!;
+
     try {
+      // Check if model is already downloaded
+      bool isDownloaded = await modelManager.isModelDownloaded(sourceLangEnum.bcpCode);
+
+      if (!isDownloaded) {
+        setState(() => _translatedText = "Downloading model...");
+        // Download the model (Requires Internet)
+        await modelManager.downloadModel(sourceLangEnum.bcpCode);
+      }
+
+      // Now perform the translation
       final String result = await _translator.translateText(input);
-      print("Translation success: $result"); // <-- ADD THIS
       setState(() {
         _translatedText = result;
       });
     } catch (e) {
-      print("CRITICAL ERROR: $e"); // <-- ADD THIS
+      print("CRITICAL ERROR: $e");
       setState(() {
-        _translatedText = "Error: Check debug console";
+        _translatedText = "Error: Model might not be downloaded or unsupported.";
       });
     }
   }
