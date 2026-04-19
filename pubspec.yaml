@@ -43,6 +43,9 @@ dependencies:
   google_mlkit_commons: ^0.11.1
   speech_to_text: ^7.3.0
   permission_handler: ^12.0.1
+  intl: ^0.20.2
+  http: ^1.6.0
+  file_picker: ^11.0.2
 
 dev_dependencies:
   flutter_test:
