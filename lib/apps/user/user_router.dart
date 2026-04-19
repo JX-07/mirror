@@ -8,9 +8,11 @@ import 'package:kakitravel/features/user/profile/preferences.dart';
 import 'package:kakitravel/features/user/profile/profile.dart';
 import 'package:kakitravel/features/user/tests.dart';
 import 'package:kakitravel/features/user/trips/itinerary.dart';
+import 'package:kakitravel/features/user/trips/manage_access.dart';
 import 'package:kakitravel/features/user/trips/new_trip.dart';
 import 'package:kakitravel/features/user/trips/trips.dart';
 import 'package:kakitravel/features/user/welcome/welcome.dart';
+import 'package:kakitravel/features/user/trips/join_trip.dart';
 import 'package:kakitravel/features/user/welcome/login.dart';
 import 'package:kakitravel/features/user/welcome/sign_up.dart';
 import 'package:kakitravel/features/user/discover/discover.dart';
@@ -54,11 +56,19 @@ final appRouter = GoRouter(
     //discover routes
     GoRoute(path: '/saved', builder: (context, state) => const Saved()),
     //trip routes
+    GoRoute(path: '/new_trip', builder: (context, state) => const NewTrip()),
     GoRoute(path: '/itinerary/:id', builder: (context, state) {
       final id = int.parse(state.pathParameters['id']!);
       return Itinerary(tripId: id);
     }),
-    GoRoute(path: '/new_trip', builder: (context, state) => const NewTrip()),
+    GoRoute(path: '/manage_access/:id', builder: (context, state) {
+      final id = int.parse(state.pathParameters['id']!);
+      return ManageAccess(tripId: id);
+    }),
+    GoRoute(path: '/join/:token', builder: (context, state) {
+      final token = state.pathParameters['token']!;
+      return JoinTrip(token: token);
+    }),
     //default
     GoRoute(path: '/', redirect: (context, state) => '/welcome'),
   ],

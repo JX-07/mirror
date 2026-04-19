@@ -707,7 +707,17 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                     children: [
                       Row(
                         children: [
-                          IconButton(onPressed: () => context.pop(), icon: const Icon(Icons.chevron_left_rounded)),
+                          IconButton(
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                // If we arrived via deep link and can't pop, go to the main screen
+                                context.go('/trips');
+                              }
+                            },
+                            icon: const Icon(Icons.chevron_left_rounded)
+                          ),
                           const Spacer(),
                           IconButton(onPressed: () {}, icon: const Icon(Icons.map_rounded)),
                           IconButton(onPressed: () {}, icon: const Icon(Icons.public_rounded)),
@@ -779,7 +789,9 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                                   ),
                                 ),
                                 ElevatedButton.icon(
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    context.push('/manage_access/${widget.tripId}');
+                                  },
                                   label: const Text('Manage'),
                                   icon: const Icon(Icons.manage_accounts_rounded),
                                   style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Theme.of(context).colorScheme.primary, padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12)),

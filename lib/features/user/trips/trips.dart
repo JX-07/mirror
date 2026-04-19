@@ -28,18 +28,37 @@ class _TripsState extends State<Trips> {
       final userId = AuthService.currentUserId;
       if (userId == null) return;
 
-      final response = await SupabaseService.client
+      // 1. Get trips I OWN
+      final ownedTrips = await SupabaseService.client
           .from('trip')
           .select('*, states(state_name, state_pic)')
-          .eq('user', userId)
-          .order('trip_date', ascending: false);
+          .eq('user', userId);
+
+      // 2. Get trips where I am a MEMBER
+      final memberResponse = await SupabaseService.client
+          .from('trip_members')
+          .select('trip:trip(*, states(state_name, state_pic))')
+          .eq('user', userId);
+
+      // 3. Extract trips from membership response
+      final memberTrips = memberResponse.map((m) => m['trip']).toList();
 
       setState(() {
-        _allTrips = List<Map<String, dynamic>>.from(response);
+        // Combine both lists
+        final combined = [...ownedTrips, ...memberTrips];
+
+        // Remove any potential duplicates by ID
+        final ids = <dynamic>{};
+        _allTrips = combined
+            .where((t) => ids.add(t['id']))
+            .toList()
+            .cast<Map<String, dynamic>>();
+
+        _allTrips.sort((a, b) => b['trip_date'].compareTo(a['trip_date']));
         _isLoading = false;
       });
     } catch (e) {
-      debugPrint('Error fetching trips: $e');
+      debugPrint('Error: $e');
       setState(() => _isLoading = false);
     }
   }

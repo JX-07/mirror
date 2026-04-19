@@ -299,6 +299,47 @@ class TripService {
     }
   }
 
+  static Future<List<Map<String, dynamic>>> getTripMembersRows(dynamic tripId) async {
+    final response = await _client
+        .from('trip_members')
+        .select('*, user(username, profile_pic)')
+        .eq('trip', tripId);
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  static Future<Map<String, dynamic>?> getTripOwner(dynamic tripId) async {
+    final response = await _client
+        .from('trip')
+        .select('user, user!user(username, profile_pic)')
+        .eq('id', tripId)
+        .maybeSingle();
+    return response;
+  }
+
+  static Future<void> updateMemberAccess(dynamic memberId, String access) async {
+    await _client.from('trip_members').update({'access': access}).eq('id', memberId);
+  }
+
+  static Future<void> removeMember(dynamic memberId) async {
+    await _client.from('trip_members').delete().eq('id', memberId);
+  }
+
+  static Future<Map<String, dynamic>?> getTripByToken(String token) async {
+    return await _client
+        .from('trip')
+        .select('id, user, invite_token')
+        .eq('invite_token', token)
+        .maybeSingle();
+  }
+
+  static Future<void> addMember(dynamic userId, dynamic tripId, String access) async {
+    await _client.from('trip_members').insert({
+      'user': userId,
+      'trip': tripId,
+      'access': access,
+    });
+  }
+
   static String _getPath(String url) {
     try {
       final uri = Uri.parse(url);
