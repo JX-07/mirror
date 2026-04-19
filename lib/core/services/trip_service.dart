@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
 import 'package:kakitravel/core/services/auth_service.dart';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class TripService {
   /// Fetches the user's closest upcoming or ongoing trip.
@@ -126,7 +129,351 @@ class TripService {
 }
 
 
+//-- breaking point 
 
+class TripService {
+  static final _client = SupabaseService.client;
 
+  static Future<Map<String, dynamic>> getTripDetail(int tripId) async {
+    return await _client
+        .from('trip')
+        .select('*, states(state_name, state_pic)')
+        .eq('id', tripId)
+        .single();
+  }
 
+  static Future<void> updateTrip(int tripId, Map<String, dynamic> data) async {
+    await _client.from('trip').update(data).eq('id', tripId);
+  }
 
+  static Future<void> shiftTripDays(int tripId, DateTime newStartDate) async {
+    // 1. Get all existing days for this trip, ordered by date
+    final days = await _client
+        .from('trip_day')
+        .select('id, date')
+        .eq('trip', tripId)
+        .order('date', ascending: true);
+
+    if (days.isEmpty) return;
+
+    // 2. Update each day's date relative to the new start date
+    for (int i = 0; i < days.length; i++) {
+      final newDate = newStartDate.add(Duration(days: i));
+      final newDateStr = newDate.toIso8601String().split('T')[0];
+
+      await _client
+          .from('trip_day')
+          .update({'date': newDateStr})
+          .eq('id', days[i]['id']);
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getGallery(int tripId) async {
+    final response = await _client
+        .from('trip_gallery')
+        .select('*, trip_place!inner(day, location(location_name), trip_day!inner(trip)), user(username)')
+        .eq('trip_place.trip_day.trip', tripId);
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  static Future<List<Map<String, dynamic>>> getMembers(int tripId) async {
+    final response = await _client
+        .from('trip_members')
+        .select('*, user(username, profile_pic)')
+        .eq('trip', tripId);
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  static Future<List<Map<String, dynamic>>> getPlaces(int tripId, int dayNumber) async {
+    // 1. Calculate the specific date for the given dayNumber
+    final tripResponse = await _client
+        .from('trip')
+        .select('trip_date')
+        .eq('id', tripId)
+        .single();
+
+    final DateTime startDate = DateTime.parse(tripResponse['trip_date']);
+    final targetDate = startDate.add(Duration(days: dayNumber - 1));
+    final dateStr = targetDate.toIso8601String().split('T')[0];
+
+    // 2. Resolve the trip_day ID (int8) for this specific date
+    final dayResponse = await _client
+        .from('trip_day')
+        .select('id')
+        .eq('trip', tripId)  // trip_day.trip → trip.id (int8)
+        .eq('date', dateStr)
+        .maybeSingle();
+
+    if (dayResponse == null) return [];
+
+    final int dayId = dayResponse['id'] as int;
+
+    // 3. Fetch places using the dayId (trip_place.day → trip_day.id int8)
+    final response = await _client
+        .from('trip_place')
+        .select('*, location(*, cities(*))')
+        .eq('day', dayId)
+        .order('order', ascending: true);
+
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  static Future<void> updatePlace(int placeId, Map<String, dynamic> data) async {
+    await _client.from('trip_place').update(data).eq('id', placeId);
+  }
+
+  static Future<void> deletePlace(int placeId, List<Map<String, dynamic>> currentPlaces) async {
+    final deletedPlace = currentPlaces.firstWhere((p) => p['id'] as int == placeId);
+    final deletedOrder = deletedPlace['order'] as int;
+
+    await _client.from('trip_place').delete().eq('id', placeId);
+
+    // Reorder remaining places
+    final remainingPlaces = currentPlaces
+        .where((p) => p['id'] as int != placeId && (p['order'] as int) > deletedOrder)
+        .toList();
+    for (var p in remainingPlaces) {
+      await _client
+          .from('trip_place')
+          .update({'order': (p['order'] as int) - 1})
+          .eq('id', p['id'] as int);
+    }
+  }
+
+  static Future<void> addPlace({
+    required int dayId,      // trip_day.id (int8)
+    required int locationId, // location.id (int8)
+    required int order,
+  }) async {
+    await _client.from('trip_place').insert({
+      'day': dayId,
+      'location': locationId,
+      'order': order,
+    });
+  }
+
+  static Future<List<Map<String, dynamic>>> getLocations() async {
+    final response = await _client.from('locations').select('*, cities(city_name)');
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  static Future<Map<String, String?>> getRouteInfo(
+      List<dynamic> prevCoords,
+      List<dynamic> currCoords,
+      {String mode = 'driving'}) async {
+    try {
+      // Map your UI transport names to OSRM profiles
+      String osrmProfile;
+      switch (mode.toLowerCase()) {
+        case 'walk': osrmProfile = 'foot'; break;
+        case 'bike': osrmProfile = 'bicycle'; break;
+        default: osrmProfile = 'driving'; // Covers 'Car', 'Bus', etc.
+      }
+
+      // Notice the profile change in the URL: /route/v1/{profile}/
+      final url = 'http://router.project-osrm.org/route/v1/$osrmProfile/'
+          '${prevCoords[1]},${prevCoords[0]};${currCoords[1]},${currCoords[0]}?overview=false';
+
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['routes'] != null && data['routes'].isNotEmpty) {
+          final route = data['routes'][0];
+          final d = route['distance'] / 1000.0;
+          final t = route['duration'] / 60.0;
+          return {
+            'distance': '${d.toStringAsFixed(1)} km',
+            'duration': '${t.toInt()} min',
+          };
+        }
+      }
+    } catch (e) {
+      print('OSRM Error: $e');
+    }
+    return {'distance': null, 'duration': null};
+  }
+
+  static Future<void> addDay(int tripId, int dayNumber) async {
+    // 1. Get trip start date
+    final tripResponse = await _client
+        .from('trip')
+        .select('trip_date')
+        .eq('id', tripId)
+        .single();
+
+    final DateTime startDate = DateTime.parse(tripResponse['trip_date']);
+    final targetDate = startDate.add(Duration(days: dayNumber - 1));
+    final dateStr = targetDate.toIso8601String().split('T')[0];
+
+    // 2. Update total days in trip table
+    await _client.from('trip').update({'days': dayNumber}).eq('id', tripId);
+
+    // 3. Insert into trip_day (trip_day.trip → trip.id int8)
+    await _client.from('trip_day').insert({
+      'trip': tripId,
+      'date': dateStr,
+    });
+  }
+
+  static Future<void> uploadGalleryImage(int tripId, String filePath, int tripPlaceId) async {
+    final file = File(filePath);
+    final ext = filePath.split('.').last;
+    final path = 'gallery/${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+    await _client.storage.from('KakiTravel').upload(path, file);
+    final url = _client.storage.from('KakiTravel').getPublicUrl(path);
+
+    // trip_gallery.trip_place → trip_place.id (int8)
+    await _client.from('trip_gallery').insert({
+      'pic': url,
+      'trip_place': tripPlaceId,
+      'upload_by': AuthService.currentUserId,
+    });
+  }
+
+  static Future<void> deleteGalleryImage(int imageId, String imageUrl) async {
+    try {
+      // 1. Extract the storage path from the URL
+      final uri = Uri.parse(imageUrl);
+      final segments = uri.pathSegments;
+      final bucketIndex = segments.indexOf('KakiTravel');
+      final path = segments.sublist(bucketIndex + 1).join('/');
+
+      // 2. Remove from Storage
+      await _client.storage.from('KakiTravel').remove([path]);
+
+      // 3. Remove from Database
+      await _client.from('trip_gallery').delete().eq('id', imageId);
+    } catch (e) {
+      print('Error deleting gallery image: $e');
+      rethrow;
+    }
+  }
+
+  static Future<void> deleteTrip(int tripId) async {
+    try {
+      // 1. Get all trip_day IDs (int8) for this trip
+      final daysResponse = await _client
+          .from('trip_day')
+          .select('id')
+          .eq('trip', tripId); // trip_day.trip → trip.id (int8)
+
+      final List<int> dayIds =
+      daysResponse.map<int>((d) => d['id'] as int).toList();
+
+      if (dayIds.isNotEmpty) {
+        // 2. Fetch trip_place IDs and file paths for Storage cleanup
+        //    trip_place.day → trip_day.id (int8)
+        final filesResponse = await _client
+            .from('trip_place')
+            .select('id, attachment, trip_gallery(pic)')
+            .inFilter('day', dayIds);
+
+        final List<String> toDelete = [];
+        final List<int> placeIds = [];
+
+        for (var row in filesResponse) {
+          placeIds.add(row['id'] as int);
+
+          if (row['attachment'] != null) {
+            final p = _getPath(row['attachment'] as String);
+            if (p.isNotEmpty) toDelete.add(p);
+          }
+          final gallery = row['trip_gallery'] as List?;
+          if (gallery != null) {
+            for (var item in gallery) {
+              final p = _getPath(item['pic'] as String);
+              if (p.isNotEmpty) toDelete.add(p);
+            }
+          }
+        }
+
+        // 3. Remove files from Storage
+        if (toDelete.isNotEmpty) {
+          await _client.storage.from('kakitravel').remove(toDelete);
+        }
+
+        // 4. Database Deletion — children before parents
+
+        // Step A: Delete trip_gallery rows linked to those places
+        //         trip_gallery.trip_place → trip_place.id (int8)
+        if (placeIds.isNotEmpty) {
+          await _client
+              .from('trip_gallery')
+              .delete()
+              .inFilter('trip_place', placeIds);
+        }
+
+        // Step B: Delete trip_place rows (trip_place.day → trip_day.id int8)
+        await _client
+            .from('trip_place')
+            .delete()
+            .inFilter('day', dayIds);
+      }
+
+      // Step C: Delete trip_member records
+      await _client.from('trip_member').delete().eq('trip', tripId);
+
+      // Step D: Delete trip_day records (trip_day.trip → trip.id int8)
+      await _client.from('trip_day').delete().eq('trip', tripId);
+
+      // Step E: Finally, delete the Trip record
+      await _client.from('trip').delete().eq('id', tripId);
+    } catch (e) {
+      print('Error deleting trip: $e');
+      rethrow;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getTripMembersRows(dynamic tripId) async {
+    final response = await _client
+        .from('trip_members')
+        .select('*, user(username, profile_pic)')
+        .eq('trip', tripId);
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  static Future<Map<String, dynamic>?> getTripOwner(dynamic tripId) async {
+    final response = await _client
+        .from('trip')
+        .select('user, user!user(username, profile_pic)')
+        .eq('id', tripId)
+        .maybeSingle();
+    return response;
+  }
+
+  static Future<void> updateMemberAccess(dynamic memberId, String access) async {
+    await _client.from('trip_members').update({'access': access}).eq('id', memberId);
+  }
+
+  static Future<void> removeMember(dynamic memberId) async {
+    await _client.from('trip_members').delete().eq('id', memberId);
+  }
+
+  static Future<Map<String, dynamic>?> getTripByToken(String token) async {
+    return await _client
+        .from('trip')
+        .select('id, user, invite_token')
+        .eq('invite_token', token)
+        .maybeSingle();
+  }
+
+  static Future<void> addMember(dynamic userId, dynamic tripId, String access) async {
+    await _client.from('trip_members').insert({
+      'user': userId,
+      'trip': tripId,
+      'access': access,
+    });
+  }
+
+  static String _getPath(String url) {
+    try {
+      final uri = Uri.parse(url);
+      final segments = uri.pathSegments;
+      final index = segments.indexOf('kakitravel');
+      return index != -1 ? segments.sublist(index + 1).join('/') : '';
+    } catch (_) {
+      return '';
+    }
+  }
+}

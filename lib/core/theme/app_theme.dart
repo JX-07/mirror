@@ -102,6 +102,11 @@ class AppTheme {
       )
     ),
 
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      elevation: 2,
+
+    ),
+
     dividerTheme: DividerThemeData(
       color: AppColors.lightGrey,
       indent: 16,
@@ -132,6 +137,25 @@ class AppTheme {
       prefixIconColor: WidgetStateColor.resolveWith((states) {
         return states.contains(WidgetState.error) ? AppColors.red : AppColors.primaryBlue;
       })
-    )
+    ),
+
+    dialogTheme: DialogThemeData(
+      titleTextStyle: AppTextStyles.elementTitle,
+      contentTextStyle: AppTextStyles.paragraph.copyWith(color: AppColors.primaryBlue),
+      backgroundColor: AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.0),
+      ),
+    ),
+
+    popupMenuTheme: PopupMenuThemeData(
+      position: PopupMenuPosition.under,
+      menuPadding: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.0),
+      ),
+      labelTextStyle: WidgetStatePropertyAll(AppTextStyles.paragraph.copyWith(color: AppColors.primaryBlue)),
+    ),
+
   );
 }

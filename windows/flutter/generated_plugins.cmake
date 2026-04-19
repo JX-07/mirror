@@ -5,10 +5,11 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   flutter_tts
+  syncfusion_pdfviewer_windows
+  file_selector_windows
   permission_handler_windows
   share_plus
   speech_to_text_windows
-  syncfusion_pdfviewer_windows
   url_launcher_windows
 )
 

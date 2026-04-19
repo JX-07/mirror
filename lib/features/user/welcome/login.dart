@@ -30,13 +30,12 @@ class _LoginState extends State<Login> {
       );
 
       if (mounted) {
-        context.go('/home'); // Assumes '/home' route exists
+        context.go('/home');
       }
     } catch (e) {
       if (mounted) {
         String errorMessage = e.toString();
-        
-        // Clean up error message if needed
+
         if (errorMessage.contains('email not found')) {
           errorMessage = 'Email not found';
         } else if (errorMessage.contains('password wrong')) {
@@ -46,7 +45,7 @@ class _LoginState extends State<Login> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -59,7 +58,6 @@ class _LoginState extends State<Login> {
 
   @override
   void dispose() {
-    // TODO: implement dispose
     super.dispose();
     emailCtrl.dispose();
     passwordCtrl.dispose();
@@ -103,6 +101,7 @@ class _LoginState extends State<Login> {
                             return null;
                           },
                           autovalidateMode: AutovalidateMode.onUnfocus,
+                          textInputAction: TextInputAction.next,
                         ),
                         TextFormField(
                           controller: passwordCtrl,
@@ -134,6 +133,7 @@ class _LoginState extends State<Login> {
                             return null;
                           },
                           autovalidateMode: AutovalidateMode.onUnfocus,
+                          textInputAction: TextInputAction.done,
                         ),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,

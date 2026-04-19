@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:kakitravel/features/admin/cities.dart';
 import 'package:kakitravel/features/admin/dashboard.dart';
+import 'package:kakitravel/features/admin/locations.dart';
 import 'package:kakitravel/features/admin/main_shell.dart';
 
 final appRouter = GoRouter(
@@ -21,9 +22,11 @@ final appRouter = GoRouter(
           path: '/cities',
           builder: (context, state) => const Cities(),
         ),
-        /*GoRoute(path: '/trips', builder: (context, state) => const DiscoverScreen()),
-            GoRoute(path: '/translate', builder: (context, state) => const DiscoverScreen()),
-            GoRoute(path: '/user', builder: (context, state) => const DiscoverScreen()),*/
+        GoRoute(
+          path: '/locations',
+          builder: (context, state) => const Locations(),
+        ),
+
       ],
     ),
     GoRoute(

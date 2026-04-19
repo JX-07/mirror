@@ -1,9 +1,17 @@
+import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
 
 class AuthService {
   final SupabaseClient _client = SupabaseService.client;
   static Map<String, dynamic>? currentUserData;
+
+  static String? get currentUserId => currentUserData?['id']?.toString();
+
+  Future<Map<String, dynamic>> getUserById(String id) async {
+    return await _client.from('user').select().eq('id', id).single();
+  }
 
   // Sign Up
   Future<AuthResponse> signUp({
@@ -27,13 +35,10 @@ class AuthService {
     );
   }
 
-  // Sign Out
-  Future<void> signOut() async {
-    await _client.auth.signOut();
+  // Log Out
+  Future<void> logOut() async {
+    currentUserData = null;
   }
-
-  // Get current session
-  Session? get currentSession => _client.auth.currentSession;
 
   Future<Map<String, dynamic>?> tableLogin({
     required String email,
@@ -59,7 +64,7 @@ class AuthService {
     return response;
   }
 
-  // Custom Table Sign Up
+  //user create account
   Future<void> tableSignUp({
     required String email,
     required String username,
@@ -84,5 +89,56 @@ class AuthService {
     }).select().single();
 
     currentUserData = newUser;
+  }
+
+  // Update Profile
+  Future<void> updateProfileTable({
+    required String email,
+    required String username,
+    String? fullName,
+    String? country,
+    String? phoneNumber,
+    File? imageFile,
+  }) async {
+    final userId = currentUserData?['id'];
+    if (userId == null) throw 'User session not found';
+
+    String? imageUrl = currentUserData?['profile_pic'];
+
+    // upload new image to KakiTravel bucket
+    if (imageFile != null) {
+      final fileExt = imageFile.path.split('.').last;
+      final filePath = 'profiles/$userId.$fileExt';
+
+      await _client.storage.from('KakiTravel').upload(
+        filePath,
+        imageFile,
+        fileOptions: const FileOptions(upsert: true), // Overwrites existing file
+      );
+
+      // Get public URL
+      imageUrl = _client.storage.from('KakiTravel').getPublicUrl(filePath);
+
+      // Cache busting: Append a timestamp so the UI knows the image changed
+      imageUrl = '$imageUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+    }
+
+    // 2. Update user table
+    final updatedUser = await _client
+        .from('user')
+        .update({
+      'email': email,
+      'username': username,
+      'name': fullName,      // Changed key to 'name' as per your earlier table info
+      'country': country,
+      'phone_no': phoneNumber, // Changed key to 'phone_no'
+      'profile_pic': imageUrl, // Connected to 'profile_pic' column
+    })
+        .eq('id', userId)
+        .select()
+        .single();
+
+    // 3. Update local state
+    currentUserData = updatedUser;
   }
 }
