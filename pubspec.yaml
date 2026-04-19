@@ -38,6 +38,12 @@ dependencies:
   supabase_flutter: ^2.12.2
   syncfusion_flutter_pdfviewer: ^33.1.47
   fl_chart: ^1.2.0
+  flutter_tts: ^4.2.5
+  share_plus: ^12.0.2
+  google_mlkit_translation: ^0.13.1
+  google_mlkit_language_id: ^0.13.1
+  flutter_open_chinese_convert: ^0.9.0
+  lpinyin: ^2.0.3
 
 dev_dependencies:
   flutter_test:

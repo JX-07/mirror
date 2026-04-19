@@ -1,5 +1,4 @@
 import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:kakitravel/core/services/trip_service.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
@@ -62,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 32),
 
-                  // 2.5 Bookings Section (Only for Ongoing/Upcoming)
+                  // Bookings Section (Only for Ongoing/Upcoming)
                   if (currentTrip != null) _buildBookingsSection(context, currentTrip['id'] as int),
 
                   const SizedBox(height: 32),
@@ -97,23 +96,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      padding: EdgeInsets.only(left: 16.0, right: 16.0, top: 55.0, bottom: 8.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              IconButton(
-                onPressed: () {},
-                icon: Icon(
-                  Icons.notifications_rounded,
-                  color: Theme.of(context).colorScheme.tertiary,
-                  size: 28,
-                ),
-              ),
-            ],
-          ),
           Text(
             headerText,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

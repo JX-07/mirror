@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:kakitravel/features/user/profile/profile.dart';
 import 'package:kakitravel/features/user/tests.dart';
+import 'package:kakitravel/features/user/translate/translate.dart';
 import 'package:kakitravel/features/user/welcome/welcome.dart';
 import 'package:kakitravel/features/user/welcome/login.dart';
 import 'package:kakitravel/features/user/welcome/sign_up.dart';
@@ -39,8 +40,11 @@ final appRouter = GoRouter(
           path: '/profile',
           builder: (context, state) => const Profile(),
         ),
-        /*GoRoute(path: '/trips', builder: (context, state) => const DiscoverScreen()),
-            GoRoute(path: '/translate', builder: (context, state) => const DiscoverScreen())*/
+        /*GoRoute(path: '/trips', builder: (context, state) => const DiscoverScreen()),*/
+        GoRoute(
+            path: '/translate',
+            builder: (context, state) => const TranslateScreen(),
+        )
       ],
     ),
     GoRoute(
