@@ -8,5 +8,5 @@ void main() async {
   
   await SupabaseService.initialize();
   
-  runApp(const UserApp());
+  runApp(const AdminApp());
 }
