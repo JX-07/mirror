@@ -51,8 +51,8 @@ class _LocationsState extends State<Locations> {
     final response = await Supabase.instance.client
         .from('locations')
         .select(
-          'id, location_name, description, location_pic, cities(id, city_name), location_tags(interests(name, image))',
-        );
+      'id, location_name, description, location_pic, cities(id, city_name), location_tags(interests(name, image))',
+    );
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -103,11 +103,11 @@ class _LocationsState extends State<Locations> {
       final newLocation = await Supabase.instance.client
           .from('locations')
           .insert({
-            'location_name': _nameController.text,
-            'description': _descController.text,
-            'location_pic': imageUrl, // Using the uploaded image URL
-            'City': _addLocationCityId,
-          })
+        'location_name': _nameController.text,
+        'description': _descController.text,
+        'location_pic': imageUrl, // Using the uploaded image URL
+        'City': _addLocationCityId,
+      })
           .select('id')
           .single();
 
@@ -258,14 +258,14 @@ class _LocationsState extends State<Locations> {
         // Tag Filter
         final tagMatches =
             _dashboardFilterTags.isEmpty ||
-            (loc['location_tags'] as List).any(
-              (t) => _dashboardFilterTags.contains(t['interests']?['name']),
-            );
+                (loc['location_tags'] as List).any(
+                      (t) => _dashboardFilterTags.contains(t['interests']?['name']),
+                );
 
         // City Filter (Now works because _selectedCityIds is a List<int>)
         final cityMatches =
             _selectedCityIds.isEmpty ||
-            _selectedCityIds.contains(loc['cities']?['id']);
+                _selectedCityIds.contains(loc['cities']?['id']);
 
         return nameMatches && tagMatches && cityMatches;
       }).toList();
@@ -326,7 +326,7 @@ class _LocationsState extends State<Locations> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                      CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           "Location Name *",
@@ -347,21 +347,21 @@ class _LocationsState extends State<Locations> {
                                             fillColor: Colors.grey[200],
                                             border: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                              BorderRadius.circular(10),
                                             ),
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(20),
+                                              BorderRadius.circular(20),
                                               borderSide: BorderSide(
                                                 color: Colors.grey,
                                                 width: 1,
                                               ),
                                             ),
                                             contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 12,
-                                                ),
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 12,
+                                            ),
                                           ),
                                           validator: (value) {
                                             if (value == null ||
@@ -377,11 +377,11 @@ class _LocationsState extends State<Locations> {
                                         Text("City"),
                                         DropdownButtonFormField<int>(
                                           initialValue:
-                                              _availableCities.any(
+                                          _availableCities.any(
                                                 (city) =>
-                                                    city['id'] ==
-                                                    _addLocationCityId,
-                                              )
+                                            city['id'] ==
+                                                _addLocationCityId,
+                                          )
                                               ? _addLocationCityId
                                               : null,
                                           style: TextStyle(
@@ -394,7 +394,7 @@ class _LocationsState extends State<Locations> {
                                             fillColor: Colors.grey[200],
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(20),
+                                              BorderRadius.circular(20),
                                               borderSide: BorderSide(
                                                 color: Colors.grey,
                                                 width: 1,
@@ -435,7 +435,7 @@ class _LocationsState extends State<Locations> {
                                             fillColor: Colors.grey[200],
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(20),
+                                              BorderRadius.circular(20),
                                               borderSide: BorderSide(
                                                 color: Colors.grey,
                                                 width: 1,
@@ -481,13 +481,13 @@ class _LocationsState extends State<Locations> {
                                               },
                                               itemBuilder: (context) =>
                                                   _availableTagsFromDB.map((
-                                                    tagMap,
-                                                  ) {
+                                                      tagMap,
+                                                      ) {
                                                     final tagName =
-                                                        tagMap['name']
-                                                            as String;
+                                                    tagMap['name']
+                                                    as String;
                                                     return CheckedPopupMenuItem<
-                                                      String
+                                                        String
                                                     >(
                                                       value: tagName,
                                                       checked: newLocationTags
@@ -497,13 +497,13 @@ class _LocationsState extends State<Locations> {
                                                   }).toList(),
                                               child: Container(
                                                 padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 16,
-                                                      vertical: 8,
-                                                    ),
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 8,
+                                                ),
                                                 decoration: BoxDecoration(
                                                   borderRadius:
-                                                      BorderRadius.circular(10),
+                                                  BorderRadius.circular(10),
                                                   border: Border.all(
                                                     color: const Color(
                                                       0xff1a4d8c,
@@ -513,7 +513,7 @@ class _LocationsState extends State<Locations> {
                                                 ),
                                                 child: const Row(
                                                   mainAxisSize:
-                                                      MainAxisSize.min,
+                                                  MainAxisSize.min,
                                                   children: [
                                                     Icon(
                                                       Icons.add,
@@ -535,7 +535,7 @@ class _LocationsState extends State<Locations> {
                                             ),
 
                                             ...newLocationTags.map(
-                                              (tag) => Chip(
+                                                  (tag) => Chip(
                                                 label: Text(
                                                   tag,
                                                   style: const TextStyle(
@@ -543,10 +543,10 @@ class _LocationsState extends State<Locations> {
                                                   ),
                                                 ),
                                                 backgroundColor:
-                                                    Colors.grey[200],
+                                                Colors.grey[200],
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
-                                                      BorderRadius.circular(10),
+                                                  BorderRadius.circular(10),
                                                 ),
                                                 onDeleted: () {
                                                   setState(() {
@@ -569,23 +569,23 @@ class _LocationsState extends State<Locations> {
                                             decoration: BoxDecoration(
                                               color: Colors.grey[100],
                                               borderRadius:
-                                                  BorderRadius.circular(15),
+                                              BorderRadius.circular(15),
                                               border: Border.all(
                                                 color: Colors.grey[400]!,
                                                 width: 1.5,
                                               ),
                                               image: _selectedImage != null
                                                   ? DecorationImage(
-                                                      image: FileImage(
-                                                        _selectedImage!,
-                                                      ),
-                                                      fit: BoxFit.cover,
-                                                    )
+                                                image: FileImage(
+                                                  _selectedImage!,
+                                                ),
+                                                fit: BoxFit.cover,
+                                              )
                                                   : null,
                                             ),
                                             child: Column(
                                               mainAxisAlignment:
-                                                  MainAxisAlignment.center,
+                                              MainAxisAlignment.center,
                                               children: [
                                                 Icon(
                                                   Icons.cloud_upload_outlined,
@@ -806,12 +806,12 @@ class _LocationsState extends State<Locations> {
                     // Use the filtered list
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 15,
-                          mainAxisSpacing: 15,
-                          childAspectRatio: 0.70,
-                        ),
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 15,
+                      mainAxisSpacing: 15,
+                      childAspectRatio: 0.70,
+                    ),
                     itemBuilder: (context, index) {
                       final location = _filteredLocations[index];
 
@@ -820,7 +820,7 @@ class _LocationsState extends State<Locations> {
                           location["location_name"]?.toString() ?? "Unknown";
                       final String cityName =
                           location['cities']?['city_name']?.toString() ??
-                          "No City";
+                              "No City";
                       final String? locationPic = location["location_pic"]
                           ?.toString();
 
@@ -869,21 +869,21 @@ class _LocationsState extends State<Locations> {
                                     fit: BoxFit.cover,
                                     errorBuilder:
                                         (context, error, stackTrace) =>
-                                            Container(
-                                              height: 180,
-                                              color: Colors.grey[200],
-                                              child: const Icon(
-                                                Icons.broken_image,
-                                                color: Colors.grey,
-                                              ),
-                                            ),
+                                        Container(
+                                          height: 180,
+                                          color: Colors.grey[200],
+                                          child: const Icon(
+                                            Icons.broken_image,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
                                   ),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.all(12.0),
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         locationName,

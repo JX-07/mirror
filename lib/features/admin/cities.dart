@@ -238,9 +238,8 @@ class _CitiesState extends State<Cities> {
                     const SizedBox(height: 5),
                     Text(
                       'Manage cities and region',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                         color: Colors.black54,
-                        fontSize: 15,
                       ),
                     ),
                   ],
@@ -577,7 +576,7 @@ class _CitiesState extends State<Cities> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 15,
                   mainAxisSpacing: 15,
-                  childAspectRatio: 0.70,
+                  childAspectRatio: 0.5,
                 ),
                 itemBuilder: (context, index) {
                   final city = _filteredCities[index];
@@ -639,26 +638,17 @@ class _CitiesState extends State<Cities> {
                               ),
                             ),
                             Padding(
-                              padding: const EdgeInsets.all(12.0),
+                              padding: const EdgeInsets.all(.0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     city_name,
-                                    style: const TextStyle(
-                                      fontSize: 25,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                    style: Theme.of(context).textTheme.titleMedium,
                                   ),
                                   Text(
                                     state_name,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(
-                                        0xff1a4d8c,
-                                      ).withValues(alpha: 0.5),
-                                    ),
+                                    style: Theme.of(context).textTheme.headlineMedium,
                                   ),
                                 ],
                               ),

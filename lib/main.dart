@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:kakitravel/apps/user/user_app.dart';
-import 'package:kakitravel/apps/admin/admin_app.dart';
+import 'package:flutter/services.dart';
+import 'package:kakitravel/app.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
+import 'package:kakitravel/core/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   await SupabaseService.initialize();
-  
-  runApp(const UserApp());
+  await AppTheme.initTheme();
+
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]).then((_) {
+    runApp(const KakiTravelApp());
+  });
 }

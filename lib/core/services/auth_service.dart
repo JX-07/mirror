@@ -1,7 +1,7 @@
 import 'dart:io';
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
   final SupabaseClient _client = SupabaseService.client;
@@ -9,35 +9,33 @@ class AuthService {
 
   static String? get currentUserId => currentUserData?['id']?.toString();
 
-  Future<Map<String, dynamic>> getUserById(String id) async {
+  Future<Map<String, dynamic>> getUserById(dynamic id) async {
     return await _client.from('user').select().eq('id', id).single();
   }
 
-  // Sign Up
-  Future<AuthResponse> signUp({
-    required String email,
-    required String password,
-  }) async {
-    return await _client.auth.signUp(
-      email: email,
-      password: password,
-    );
-  }
+  // Check if user session exists in local storage
+  Future<Map<String, dynamic>?> checkSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final int? userId = prefs.getInt('logged_in_user_id');
 
-  // Sign In
-  Future<AuthResponse> signIn({
-    required String email,
-    required String password,
-  }) async {
-    return await _client.auth.signInWithPassword(
-      email: email,
-      password: password,
-    );
+    if (userId != null) {
+      try {
+        final userData = await getUserById(userId);
+        currentUserData = userData;
+        return userData;
+      } catch (e) {
+        // If user not found in DB or error, clear local session
+        await prefs.remove('logged_in_user_id');
+      }
+    }
+    return null;
   }
 
   // Log Out
   Future<void> logOut() async {
     currentUserData = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('logged_in_user_id');
   }
 
   Future<Map<String, dynamic>?> tableLogin({
@@ -60,6 +58,10 @@ class AuthService {
       throw 'password wrong';
     }
 
+    // 3. Save to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('logged_in_user_id', response['id'] as int);
+
     currentUserData = response;
     return response;
   }
@@ -81,12 +83,17 @@ class AuthService {
       throw 'Email already registered';
     }
 
-    // 2. Insert new user
+    // 2. Insert new user (is_admin defaults to false in DB usually, but let's be safe)
     final newUser = await _client.from('user').insert({
       'email': email,
       'username': username,
       'password': password,
+      'is_admin': false,
     }).select().single();
+
+    // Save to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('logged_in_user_id', newUser['id'] as int);
 
     currentUserData = newUser;
   }
@@ -105,7 +112,6 @@ class AuthService {
 
     String? imageUrl = currentUserData?['profile_pic'];
 
-    // upload new image to KakiTravel bucket
     if (imageFile != null) {
       final fileExt = imageFile.path.split('.').last;
       final filePath = 'profiles/$userId.$fileExt';
@@ -113,32 +119,48 @@ class AuthService {
       await _client.storage.from('KakiTravel').upload(
         filePath,
         imageFile,
-        fileOptions: const FileOptions(upsert: true), // Overwrites existing file
+        fileOptions: const FileOptions(upsert: true),
       );
 
-      // Get public URL
       imageUrl = _client.storage.from('KakiTravel').getPublicUrl(filePath);
-
-      // Cache busting: Append a timestamp so the UI knows the image changed
       imageUrl = '$imageUrl?t=${DateTime.now().millisecondsSinceEpoch}';
     }
 
-    // 2. Update user table
     final updatedUser = await _client
         .from('user')
         .update({
       'email': email,
       'username': username,
-      'name': fullName,      // Changed key to 'name' as per your earlier table info
+      'name': fullName,      
       'country': country,
-      'phone_no': phoneNumber, // Changed key to 'phone_no'
-      'profile_pic': imageUrl, // Connected to 'profile_pic' column
+      'phone_no': phoneNumber, 
+      'profile_pic': imageUrl, 
     })
         .eq('id', userId)
         .select()
         .single();
 
-    // 3. Update local state
     currentUserData = updatedUser;
+  }
+
+  Future<void> updateOnlyPassword(String newPassword) async {
+    final userId = currentUserData?['id'];
+    if (userId == null) throw 'User session not found';
+
+    await _client
+        .from('user')
+        .update({'password': newPassword})
+        .eq('id', userId);
+  }
+
+  Future<void> deleteAccount() async {
+    final userId = currentUserData?['id'];
+    if (userId == null) throw 'User session not found';
+
+    // 1. Delete from database
+    await _client.from('user').delete().eq('id', userId);
+
+    // 2. Clear local session
+    await logOut();
   }
 }

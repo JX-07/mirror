@@ -28,14 +28,21 @@ class _TripsState extends State<Trips> {
       final userId = AuthService.currentUserId;
       if (userId == null) return;
 
-      final response = await SupabaseService.client
-          .from('trip')
-          .select('*, states(state_name, state_pic)')
-          .eq('user', userId)
-          .order('trip_date', ascending: false);
+      // Now we just fetch from trip_members since owner is also a member
+      final memberResponse = await SupabaseService.client
+          .from('trip_members')
+          .select('trip:trip(*, states(state_name, state_pic))')
+          .eq('user', userId);
+
+      // Extract trips from membership response and filter out any potential nulls
+      final trips = memberResponse
+          .where((m) => m['trip'] != null)
+          .map((m) => m['trip'] as Map<String, dynamic>)
+          .toList();
 
       setState(() {
-        _allTrips = List<Map<String, dynamic>>.from(response);
+        _allTrips = trips;
+        _allTrips.sort((a, b) => (b['trip_date'] ?? '').compareTo(a['trip_date'] ?? ''));
         _isLoading = false;
       });
     } catch (e) {
