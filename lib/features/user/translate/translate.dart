@@ -33,7 +33,9 @@ class _TranslateState extends State<Translate> {
   late OnDeviceTranslator _translator;
 
   final TextEditingController _textController = TextEditingController();
-  String _translatedText = "Start speaking to translate...";
+  String _sourceText = "Speak to translate...";
+  String _targetText = "Waiting for translation...";
+  // String _translatedText = "Start speaking to translate...";
 
   @override
   void initState() {
@@ -119,7 +121,7 @@ class _TranslateState extends State<Translate> {
         _speechToText.listen(onResult: (result) {
           setState(() {
             // Show the words as you speak so you know it's working!
-            _translatedText = result.recognizedWords;
+            _sourceText = result.recognizedWords;
           });
           print("Recognized words: ${result.recognizedWords}"); // <-- ADD THIS
           if (result.finalResult) {
@@ -156,7 +158,7 @@ class _TranslateState extends State<Translate> {
       bool isDownloaded = await modelManager.isModelDownloaded(sourceLangEnum.bcpCode);
 
       if (!isDownloaded) {
-        setState(() => _translatedText = "Downloading model...");
+        setState(() => _targetText = "Downloading model...");
         // Download the model (Requires Internet)
         await modelManager.downloadModel(sourceLangEnum.bcpCode);
       }
@@ -164,12 +166,12 @@ class _TranslateState extends State<Translate> {
       // Now perform the translation
       final String result = await _translator.translateText(input);
       setState(() {
-        _translatedText = result;
+        _targetText = result;
       });
     } catch (e) {
       print("CRITICAL ERROR: $e");
       setState(() {
-        _translatedText = "Error: Model might not be downloaded or unsupported.";
+        _targetText = "Error: Model might not be downloaded or unsupported.";
       });
     }
   }
@@ -255,7 +257,7 @@ class _TranslateState extends State<Translate> {
 
           // This displays the current translated text or listening status
           Text(
-              _isListening ? "Listening..." : _translatedText,
+              _isListening ? "Listening..." : _targetText,
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w500,
