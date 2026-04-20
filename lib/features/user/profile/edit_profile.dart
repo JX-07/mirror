@@ -153,6 +153,77 @@ class _EditProfileState extends State<EditProfile> {
     );
   }
 
+  void _showChangePasswordSheet() {
+    final TextEditingController oldPassCtrl = TextEditingController();
+    final TextEditingController newPassCtrl = TextEditingController();
+    final TextEditingController confirmPassCtrl = TextEditingController();
+    final GlobalKey<FormState> passFormKey = GlobalKey<FormState>();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          left: 24,
+          right: 24,
+          top: 24,
+        ),
+        child: Form(
+          key: passFormKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Change Password', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: oldPassCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(hintText: 'Current Password'),
+                validator: (input) => (input == null || input.isEmpty) ? 'Required' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: newPassCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(hintText: 'New Password'),
+                validator: (input) => (input == null || input.length < 6) ? 'Min 6 characters' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: confirmPassCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(hintText: 'Confirm New Password'),
+                validator: (input) => input != newPassCtrl.text ? 'Passwords do not match' : null,
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    if (passFormKey.currentState!.validate()) {
+                      // Logic to update password in your custom Supabase table
+                      await _authService.updateOnlyPassword(newPassCtrl.text);
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Password updated!')),
+                      );
+                    }
+                  },
+                  child: const Text('Update Password'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = AuthService.currentUserData;
@@ -318,6 +389,22 @@ class _EditProfileState extends State<EditProfile> {
                     ),
                   ],
                 ),
+
+                const SizedBox(height: 32),
+                const Divider(),
+                const SizedBox(height: 16),
+
+                // Change Password Button
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.lock_reset_rounded),
+                  title: const Text('Change Password'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _showChangePasswordSheet,
+                ),
+
+                // Extra space at bottom
+                const SizedBox(height: 40),
               ],
             ),
           ),

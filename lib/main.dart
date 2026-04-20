@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:kakitravel/apps/user/user_app.dart';
-import 'package:kakitravel/apps/admin/admin_app.dart';
+import 'package:kakitravel/app.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
 
 void main() async {
@@ -11,8 +10,8 @@ void main() async {
 
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown, // Optional: allows upside-down portrait
+    DeviceOrientation.portraitDown,
   ]).then((_) {
-    runApp(const UserApp());
+    runApp(const KakiTravelApp());
   });
 }

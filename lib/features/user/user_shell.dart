@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-class MainShell extends StatelessWidget {
+class UserShell extends StatelessWidget {
   final Widget child;
 
-  const MainShell({required this.child, super.key});
+  const UserShell({required this.child, super.key});
 
   int _selectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();

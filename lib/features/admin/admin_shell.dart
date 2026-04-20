@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kakitravel/core/services/auth_service.dart';
 
-class MainShell extends StatelessWidget {
+class AdminShell extends StatelessWidget {
   final Widget child;
 
-  const MainShell({required this.child, super.key});
+  const AdminShell({required this.child, super.key});
 
   int _selectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
     if (location.startsWith('/dashboard')) return 0;
     if (location.startsWith('/cities')) return 1;
     if (location.startsWith('/locations')) return 2;
+    if (location.startsWith('/admin_profile')) return 3;
     return 0;
   }
 
   @override
   Widget build(BuildContext context) {
     final selectedIndex = _selectedIndex(context);
+    final AuthService authService = AuthService();
 
     return Scaffold(
       appBar: AppBar(
@@ -25,11 +28,10 @@ class MainShell extends StatelessWidget {
             return InkWell(
               customBorder: const CircleBorder(),
               onTap: Scaffold.of(context).openDrawer,
-              child: Icon(Icons.menu_rounded),
+              child: const Icon(Icons.menu_rounded),
             );
           },
         ),
-        title: Text('Admin'),
       ),
       drawer: Drawer(
         child: Padding(
@@ -67,7 +69,7 @@ class MainShell extends StatelessWidget {
                       selectedIndex: selectedIndex,
                       label: 'Location',
                       icon: Icons.location_on_rounded,
-                      onTap: () => context.go('/location'),
+                      onTap: () => context.go('/locations'),
                     ),
                     _buildDestination(
                       context: context,
@@ -75,7 +77,7 @@ class MainShell extends StatelessWidget {
                       selectedIndex: selectedIndex,
                       label: 'Profile',
                       icon: Icons.person_rounded,
-                      onTap: () => context.go('/'),
+                      onTap: () => context.go('/admin_profile'),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -89,7 +91,7 @@ class MainShell extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          leading: Icon(Icons.exit_to_app_rounded, size: 25),
+                          leading: const Icon(Icons.exit_to_app_rounded, size: 25),
                           title: Text(
                             'Logout',
                             style: Theme.of(context).textTheme.headlineMedium
@@ -97,15 +99,15 @@ class MainShell extends StatelessWidget {
                                   color: Theme.of(context).colorScheme.error,
                                 ),
                           ),
-                          trailing: Icon(Icons.chevron_right_rounded, size: 18),
+                          trailing: const Icon(Icons.chevron_right_rounded, size: 18),
                           iconColor: Theme.of(context).colorScheme.error,
                           onTap: () {
                             showDialog(
                               context: context,
                               builder: (BuildContext context) {
                                 return AlertDialog(
-                                  title: Text('Logout'),
-                                  content: Text(
+                                  title: const Text('Logout'),
+                                  content: const Text(
                                     'Are you sure you want to log out?',
                                   ),
                                   actions: [
@@ -120,7 +122,13 @@ class MainShell extends StatelessWidget {
                                       ),
                                     ),
                                     TextButton(
-                                      onPressed: () {},
+                                      onPressed: () async {
+                                        await authService.logOut();
+                                        if (context.mounted) {
+                                          context.pop();
+                                          context.go('/login');
+                                        }
+                                      },
                                       child: Text(
                                         'Logout',
                                         style: Theme.of(context)
@@ -201,3 +209,4 @@ class MainShell extends StatelessWidget {
     );
   }
 }
+

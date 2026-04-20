@@ -24,13 +24,17 @@ class _LoginState extends State<Login> {
     setState(() => _isLoading = true);
 
     try {
-      await _authService.tableLogin(
+      final user = await _authService.tableLogin(
         email: emailCtrl.text.trim(),
         password: passwordCtrl.text,
       );
 
       if (mounted) {
-        context.go('/home');
+        if (user?['is_admin'] == true) {
+          context.go('/dashboard');
+        } else {
+          context.go('/home');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -139,7 +143,9 @@ class _LoginState extends State<Login> {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             TextButton(
-                              onPressed: () {},
+                              onPressed: () {
+                                context.push('/forget_password');
+                              },
                               child: Text('Forgot Password?')
                             ),
                           ],
