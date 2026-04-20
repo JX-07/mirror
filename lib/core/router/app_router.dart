@@ -1,5 +1,4 @@
 import 'package:go_router/go_router.dart';
-import 'package:kakitravel/features/user/discover/saved.dart';
 import 'package:kakitravel/features/user/profile/budget.dart';
 import 'package:kakitravel/features/user/profile/edit_profile.dart';
 import 'package:kakitravel/features/user/profile/interests.dart';
