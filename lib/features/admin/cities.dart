@@ -19,6 +19,7 @@ class _CitiesState extends State<Cities> {
   final TextEditingController descController = TextEditingController();
 
   String? selectedState;
+  String? _selectedStateFilter;
 
   final List<String> malaysianStates = [
     'Selangor',
@@ -182,11 +183,11 @@ class _CitiesState extends State<Cities> {
       results = _allCities;
     } else {
       results = _allCities
-          .where((city) =>
-          city["city_name"]
-              .toString()
-              .toLowerCase()
-              .contains(enteredKeyword.toLowerCase()))
+          .where(
+            (city) => city["city_name"].toString().toLowerCase().contains(
+              enteredKeyword.toLowerCase(),
+            ),
+          )
           .toList();
     }
 
@@ -195,6 +196,24 @@ class _CitiesState extends State<Cities> {
     });
   }
 
+  void _applyFilters() {
+    String keyword = _searchController.text.toLowerCase();
+
+    setState(() {
+      _filteredCities = _allCities.where((city) {
+        final nameMatches = city["city_name"].toString().toLowerCase().contains(
+          keyword,
+        );
+
+        // (If _selectedStateFilter is null or 'All', we skip the state check)
+        final stateMatches =
+            (_selectedStateFilter == null || _selectedStateFilter == 'All') ||
+            (city['states']?['state_name'] == _selectedStateFilter);
+
+        return nameMatches && stateMatches;
+      }).toList();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -484,13 +503,17 @@ class _CitiesState extends State<Cities> {
                 ),
 
                 SizedBox(height: 10),
-                // tags popup menu
                 Row(
                   children: [
                     // status pup up menu
                     PopupMenuButton<String>(
                       onSelected: (String value) {
-                        print("Selected State: $value");
+                        setState(() {
+                          _selectedStateFilter = (value == 'All')
+                              ? null
+                              : value;
+                        });
+                        _applyFilters();
                       },
                       itemBuilder: (BuildContext context) {
                         return malaysianStates.map((String state) {
@@ -540,150 +563,113 @@ class _CitiesState extends State<Cities> {
 
             const SizedBox(height: 30),
 
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: _citiesFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+            if (_isLoading) const Center(child: CircularProgressIndicator()),
 
-                // 2. Handle Error State (This is likely why it looks blank!)
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Text(
-                        "Error: ${snapshot.error}",
-                        style: const TextStyle(color: Colors.red),
+            if (!_isLoading && _filteredCities.isEmpty)
+              const Center(child: Text("No cities founded.")),
+
+            if (!_isLoading && _filteredCities.isNotEmpty)
+              GridView.builder(
+                shrinkWrap: true,
+                itemCount: _filteredCities.length,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 15,
+                  mainAxisSpacing: 15,
+                  childAspectRatio: 0.70,
+                ),
+                itemBuilder: (context, index) {
+                  final city = _filteredCities[index];
+
+                  String city_name = "${city["city_name"]}";
+                  String state_name =
+                      city['states']?['state_name']?.toString() ?? "No State";
+                  String? cityPic = city["city_pic"]?.toString();
+
+                  return Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(15),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(15),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => CitiesInfo(city: city),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: Colors.grey.shade200),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(10),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(15),
+                              ),
+                              child: Image.network(
+                                cityPic ?? 'https://via.placeholder.com/150',
+                                height: 200,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    height: 200,
+                                    width: double.infinity,
+                                    color: Colors.grey[200],
+                                    child: const Icon(
+                                      Icons.broken_image,
+                                      color: Colors.grey,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    city_name,
+                                    style: const TextStyle(
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    state_name,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(
+                                        0xff1a4d8c,
+                                      ).withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );
-                }
-
-                final cities = snapshot.data ?? [];
-
-                if (cities.isEmpty) {
-                  return const Center(
-                    child: Text("No cities found in database."),
-                  );
-                }
-
-                return GridView.builder(
-                  shrinkWrap: true,
-                  itemCount: cities.length,
-                  physics: NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 15,
-                    mainAxisSpacing: 15,
-                    childAspectRatio: 0.70,
-                  ),
-
-                  // --- size based on the device size
-                  // gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  //   maxCrossAxisExtent: 200.0,
-                  //   crossAxisSpacing: 15,
-                  //   mainAxisSpacing: 15,
-                  //   childAspectRatio: 0.65,
-                  // ),
-                  itemBuilder: (context, index) {
-                    final city = cities[index];
-
-                    String city_name = "${city["city_name"]}";
-                    String city_desc = "${city["desc"]}";
-
-                    String state_name =
-                        city['states']?['state_name']?.toString() ?? "No State";
-
-                    String? cityPic = city["city_pic"]?.toString();
-
-                    return Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(15),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(15),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CitiesInfo(city: city),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: Colors.grey.shade200),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(10),
-                                blurRadius: 10,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ClipRRect(
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(15),
-                                ),
-                                child: Image.network(
-                                  cityPic ?? 'https://via.placeholder.com/150',
-                                  height: 200,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      height: 200,
-                                      width: double.infinity,
-                                      color: Colors.grey[200],
-                                      child: const Icon(
-                                        Icons.broken_image,
-                                        color: Colors.grey,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-
-                              Padding(
-                                padding: EdgeInsetsGeometry.all(12.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      city_name,
-                                      style: TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-
-                                    Text(
-                                      state_name,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(
-                                          0xff1a4d8c,
-                                        ).withValues(alpha: 0.5),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                },
+              ),
           ],
         ),
       ),

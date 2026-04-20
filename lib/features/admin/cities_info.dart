@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CitiesInfo extends StatefulWidget {
-  // 1. Add the city map to the constructor so the data can be passed here
   final Map<String, dynamic> city;
 
   const CitiesInfo({super.key, required this.city});

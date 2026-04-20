@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'locations_info.dart';
+
 class Locations extends StatefulWidget {
   const Locations({super.key});
 
@@ -12,13 +14,29 @@ class Locations extends StatefulWidget {
 }
 
 class _LocationsState extends State<Locations> {
+  List<Map<String, dynamic>> _allLocations = []; // Master list
+  List<Map<String, dynamic>> _filteredLocations = []; // List shown on screen
+  final TextEditingController _searchController = TextEditingController();
+
+  List<String> _dashboardFilterTags = []; // Your current tags selection
+  bool _isLoading = true;
+  bool _isTagsLoading = true;
+
+  List<Map<String, dynamic>> _availableTagsFromDB = [];
+  List<String> dashboardFilterTags = [];
+  List<String> newLocationTags = [];
+
+  List<Map<String, dynamic>> _availableCities = [];
+  List<int> _selectedCityIds = []; // Stores the ID of the selected city
+  bool _isCitiesLoading = true;
+  int? _newLocationCityId;
 
   Future<List<Map<String, dynamic>>> fetchLocations() async {
     final response = await Supabase.instance.client
         .from('locations')
         .select(
-      'location_name, description, location_pic, cities(city_name), location_tags(interests(name, image))',
-    );
+          'id, location_name, description, location_pic, cities(id, city_name), location_tags(interests(name, image))',
+        );
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -29,40 +47,12 @@ class _LocationsState extends State<Locations> {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  final List<String> availableTags = [
-    'Adventure',
-    'Cultural',
-    'Family-friendly',
-    'Food & Drinks',
-    'Handcrafts',
-    'Historical',
-    'Nature & Outdoors',
-    'Pet-friendly',
-    'Relaxation',
-    'Romantic',
-    'Theme Parks',
-  ];
-  List<String> dashboardFilterTags = [];
-  List<String> newLocationTags = [];
+
+
+
 
   final _formKey = GlobalKey<FormState>();
 
-  final List<String> malaysianStates = [
-    'Selangor',
-    'Johor',
-    'Penang',
-    'Perak',
-    'Pahang',
-    'Negeri Sembilan',
-    'Melaka',
-    'Kedah',
-    'Kelantan',
-    'Terengganu',
-    'Perlis',
-    'Sabah',
-    'Sarawak',
-    'Kuala Lumpur',
-  ];
 
   final FocusNode _focusCity = FocusNode();
   final FocusNode _focusState = FocusNode();
@@ -82,6 +72,78 @@ class _LocationsState extends State<Locations> {
         _showImageError = false; // Reset error if you have one
       });
     }
+  }
+
+
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+    _fetchAvailableTags();
+    _fetchAvailableCities();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+    // Replace this with your actual fetch function
+    final data = await fetchLocations();
+    setState(() {
+      _allLocations = data;
+      _filteredLocations = data;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _fetchAvailableTags() async {
+    try {
+      final response = await Supabase.instance.client
+          .from('interests')
+          .select('name');
+
+      setState(() {
+        _availableTagsFromDB = List<Map<String, dynamic>>.from(response);
+        _isTagsLoading = false;
+      });
+    } catch (e) {
+      debugPrint("Error fetching interests: $e");
+      setState(() => _isTagsLoading = false);
+    }
+  }
+
+  Future<void> _fetchAvailableCities() async {
+    try {
+      final response = await Supabase.instance.client
+          .from('cities')
+          .select('id, city_name');
+      setState(() {
+        _availableCities = List<Map<String, dynamic>>.from(response);
+        _isCitiesLoading = false;
+      });
+    } catch (e) {
+      debugPrint("Error fetching cities: $e");
+    }
+  }
+
+  void _applyFilters() {
+    String keyword = _searchController.text.toLowerCase();
+
+    setState(() {
+      _filteredLocations = _allLocations.where((loc) {
+        final nameMatches = loc["location_name"].toString().toLowerCase().contains(keyword);
+
+        // Tag Filter
+        final tagMatches = _dashboardFilterTags.isEmpty ||
+            (loc['location_tags'] as List).any((t) =>
+                _dashboardFilterTags.contains(t['interests']?['name']));
+
+        // City Filter (Now works because _selectedCityIds is a List<int>)
+        final cityMatches = _selectedCityIds.isEmpty ||
+            _selectedCityIds.contains(loc['cities']?['id']);
+
+        return nameMatches && tagMatches && cityMatches;
+      }).toList();
+    });
   }
 
   @override
@@ -138,7 +200,7 @@ class _LocationsState extends State<Locations> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           "Location Name *",
@@ -158,21 +220,21 @@ class _LocationsState extends State<Locations> {
                                             fillColor: Colors.grey[200],
                                             border: OutlineInputBorder(
                                               borderRadius:
-                                              BorderRadius.circular(10),
+                                                  BorderRadius.circular(10),
                                             ),
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:
-                                              BorderRadius.circular(20),
+                                                  BorderRadius.circular(20),
                                               borderSide: BorderSide(
                                                 color: Colors.grey,
                                                 width: 1,
                                               ),
                                             ),
                                             contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 12,
-                                            ),
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 12,
+                                                ),
                                           ),
                                           validator: (value) {
                                             if (value == null ||
@@ -186,39 +248,34 @@ class _LocationsState extends State<Locations> {
                                         const SizedBox(height: 15),
 
                                         Text("City"),
-                                        DropdownButtonFormField<String>(
+                                        DropdownButtonFormField<int>( // 1. Use int for IDs
+                                          value: _newLocationCityId,
                                           style: TextStyle(
                                             fontSize: 15,
                                             color: Colors.black54,
                                           ),
                                           decoration: InputDecoration(
-                                            hintText: _focusState.hasFocus
-                                                ? ""
-                                                : "Select City",
+                                            hintText: "Select City",
                                             filled: true,
                                             fillColor: Colors.grey[200],
-
                                             enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                              BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
+                                              borderRadius: BorderRadius.circular(20),
+                                              borderSide: BorderSide(color: Colors.grey, width: 1),
                                             ),
                                           ),
-                                          items: malaysianStates.map((
-                                              String state,
-                                              ) {
-                                            return DropdownMenuItem(
-                                              value: state,
-                                              child: Text(state),
+                                          // 2. Map from your dynamic list
+                                          items: _availableCities.map((city) {
+                                            return DropdownMenuItem<int>(
+                                              value: city['id'], // Use ID as the value
+                                              child: Text(city['city_name']), // Show the name to user
                                             );
                                           }).toList(),
-                                          onChanged: (val) {},
-                                          validator: (value) => value == null
-                                              ? "Please select a city"
-                                              : null,
+                                          onChanged: (int? newValue) {
+                                            setState(() {
+                                              _newLocationCityId = newValue;
+                                            });
+                                          },
+                                          validator: (value) => value == null ? "Please select a city" : null,
                                         ),
 
                                         const SizedBox(height: 15),
@@ -235,7 +292,7 @@ class _LocationsState extends State<Locations> {
                                             fillColor: Colors.grey[200],
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:
-                                              BorderRadius.circular(20),
+                                                  BorderRadius.circular(20),
                                               borderSide: BorderSide(
                                                 color: Colors.grey,
                                                 width: 1,
@@ -280,25 +337,26 @@ class _LocationsState extends State<Locations> {
                                                 });
                                               },
                                               itemBuilder: (context) =>
-                                                  availableTags.map((tag) {
+                                                  _availableTagsFromDB.map((tagMap) {
+                                                    final tagName = tagMap['name'] as String;
                                                     return CheckedPopupMenuItem<
-                                                        String
+                                                      String
                                                     >(
-                                                      value: tag,
+                                                      value: tagName,
                                                       checked: newLocationTags
-                                                          .contains(tag),
-                                                      child: Text(tag),
+                                                          .contains(tagName),
+                                                      child: Text(tagName),
                                                     );
                                                   }).toList(),
                                               child: Container(
                                                 padding:
-                                                const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 8,
-                                                ),
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 16,
+                                                      vertical: 8,
+                                                    ),
                                                 decoration: BoxDecoration(
                                                   borderRadius:
-                                                  BorderRadius.circular(10),
+                                                      BorderRadius.circular(10),
                                                   border: Border.all(
                                                     color: const Color(
                                                       0xff1a4d8c,
@@ -308,7 +366,7 @@ class _LocationsState extends State<Locations> {
                                                 ),
                                                 child: const Row(
                                                   mainAxisSize:
-                                                  MainAxisSize.min,
+                                                      MainAxisSize.min,
                                                   children: [
                                                     Icon(
                                                       Icons.add,
@@ -330,7 +388,7 @@ class _LocationsState extends State<Locations> {
                                             ),
 
                                             ...newLocationTags.map(
-                                                  (tag) => Chip(
+                                              (tag) => Chip(
                                                 label: Text(
                                                   tag,
                                                   style: const TextStyle(
@@ -338,10 +396,10 @@ class _LocationsState extends State<Locations> {
                                                   ),
                                                 ),
                                                 backgroundColor:
-                                                Colors.grey[200],
+                                                    Colors.grey[200],
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
-                                                  BorderRadius.circular(10),
+                                                      BorderRadius.circular(10),
                                                 ),
                                                 onDeleted: () {
                                                   setState(() {
@@ -358,43 +416,29 @@ class _LocationsState extends State<Locations> {
                                         Text("Location Image"),
                                         GestureDetector(
                                           onTap: _pickImage,
-                                          // child: DottedBorder(
-                                          //   color: Colors.grey[400]!,
-                                          //   strokeWidth: 2,
-                                          //   dashPattern: const [6, 3], // 6 dash 3 gap
-                                          //   borderType: BorderType.RRect,
-                                          //   radius: const Radius.circular(15),
-                                          //   clipBehavior: Clip.antiAlias,
-                                          //   child: Container(
-                                          //     width: double.infinity,
-                                          //     height: 150,
-                                          //     decoration: BoxDecoration(
-                                          //       color: Colors.grey[100],
-                                          //       borderRadius: BorderRadius.circular(15),
-                                          //     ),
                                           child: Container(
                                             width: double.infinity,
                                             height: 120,
                                             decoration: BoxDecoration(
                                               color: Colors.grey[100],
                                               borderRadius:
-                                              BorderRadius.circular(15),
+                                                  BorderRadius.circular(15),
                                               border: Border.all(
                                                 color: Colors.grey[400]!,
                                                 width: 1.5,
                                               ),
                                               image: _selectedImage != null
                                                   ? DecorationImage(
-                                                image: FileImage(
-                                                  _selectedImage!,
-                                                ),
-                                                fit: BoxFit.cover,
-                                              )
+                                                      image: FileImage(
+                                                        _selectedImage!,
+                                                      ),
+                                                      fit: BoxFit.cover,
+                                                    )
                                                   : null,
                                             ),
                                             child: Column(
                                               mainAxisAlignment:
-                                              MainAxisAlignment.center,
+                                                  MainAxisAlignment.center,
                                               children: [
                                                 Icon(
                                                   Icons.cloud_upload_outlined,
@@ -458,7 +502,7 @@ class _LocationsState extends State<Locations> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      child: const Text("+  Add A New Location"),
+                      child: const Text("+ Add New Location"),
                     ),
                   ],
                 ),
@@ -471,9 +515,10 @@ class _LocationsState extends State<Locations> {
               children: [
                 Row(
                   children: [
-                    SizedBox(
-                      width: 800,
+                    Expanded(
                       child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) => _applyFilters(),
                         decoration: InputDecoration(
                           hintText: 'Search location...',
                           prefixIcon: Icon(Icons.search),
@@ -493,22 +538,28 @@ class _LocationsState extends State<Locations> {
                       offset: const Offset(0, 65),
                       onSelected: (String value) {
                         setState(() {
-                          dashboardFilterTags.contains(value)
-                              ? dashboardFilterTags.remove(value)
-                              : dashboardFilterTags.add(value);
+                          if (_dashboardFilterTags.contains(value)) {
+                            _dashboardFilterTags.remove(value);
+                          } else {
+                            _dashboardFilterTags.add(value);
+                          }
                         });
+                        _applyFilters();
                       },
-                      itemBuilder: (context) => availableTags.map((tag) {
+                      itemBuilder: (context) => _availableTagsFromDB.map((tagMap) {
+                        final tagName = tagMap['name'] as String;
                         return CheckedPopupMenuItem<String>(
-                          value: tag,
-                          checked: dashboardFilterTags.contains(tag),
-                          child: Text(tag),
+                          value: tagName,
+                          checked: _dashboardFilterTags.contains(tagName),
+                          child: Text(tagName),
                         );
                       }).toList(),
                       child: OutlinedButton.icon(
                         onPressed: null,
                         label: Text(
-                          "Tags ${dashboardFilterTags.isNotEmpty ? '(${dashboardFilterTags.length})' : ''}",
+                          _dashboardFilterTags.isEmpty
+                              ? "Tags"
+                              : "Tags (${_dashboardFilterTags.length})",
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -538,31 +589,32 @@ class _LocationsState extends State<Locations> {
 
                     SizedBox(width: 15),
                     // location pup up menu
-                    PopupMenuButton<String>(
-                      onSelected: (value) {},
-                      itemBuilder: (BuildContext context) => [
-                        const PopupMenuItem(
-                          value: "Culture",
-                          child: Text("Culture"),
-                        ),
-
-                        const PopupMenuItem(
-                          value: "Nature",
-                          child: Text("Nature"),
-                        ),
-
-                        const PopupMenuItem(value: "Food", child: Text("Food")),
-
-                        const PopupMenuItem(
-                          value: "Shopping",
-                          child: Text("Shopping"),
-                        ),
-                      ],
+                    PopupMenuButton<int>(
+                      offset: const Offset(0, 65),
+                      onSelected: (int cityId) {
+                        setState(() {
+                          if (_selectedCityIds.contains(cityId)) {
+                            _selectedCityIds.remove(cityId);
+                          } else {
+                            _selectedCityIds.add(cityId);
+                          }
+                        });
+                        _applyFilters();
+                      },
+                      itemBuilder: (context) => _availableCities.map((city) {
+                        return CheckedPopupMenuItem<int>(
+                          value: city['id'],
+                          checked: _selectedCityIds.contains(city['id']),
+                          child: Text(city['city_name']),
+                        );
+                      }).toList(),
                       child: OutlinedButton.icon(
                         onPressed: null,
                         label: Text(
-                          "City",
-                          style: TextStyle(
+                          _selectedCityIds.isEmpty
+                              ? "City"
+                              : "City (${_selectedCityIds.length})", // Now dynamic!
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
                             color: Colors.white,
@@ -590,258 +642,121 @@ class _LocationsState extends State<Locations> {
                     ),
                   ],
                 ),
-              ],
-            ),
 
-            const SizedBox(height: 30),
+                const SizedBox(height: 30),
 
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: fetchLocations(),
-              builder: (context, snapshot) {
-                final locations = snapshot.data ?? [];
+                if (_isLoading)
+                  const Center(child: CircularProgressIndicator()),
 
-                if (locations.isEmpty) {
-                  return const Center(
-                    child: Text("No locations found in database."),
-                  );
-                }
+                if (!_isLoading && _filteredLocations.isEmpty)
+                  const Center(child: Text("No locations found in database.")),
 
-                return GridView.builder(
-                  shrinkWrap: true,
-                  itemCount: locations.length,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 15,
-                    mainAxisSpacing: 15,
-                    childAspectRatio:
-                    0.3,
-                  ),
-                  itemBuilder: (context, index) {
-                    final location = locations[index];
+                if (!_isLoading && _filteredLocations.isNotEmpty)
+                  GridView.builder(
+                    shrinkWrap: true,
+                    itemCount: _filteredLocations.length, // Use the filtered list
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 15,
+                      mainAxisSpacing: 15,
+                      childAspectRatio: 0.70,
+                    ),
+                    itemBuilder: (context, index) {
+                      final location = _filteredLocations[index];
 
-                    // Data Extraction
-                    final String locationName =
-                        location["location_name"]?.toString() ?? "Unknown";
-                    final String locationDesc =
-                        location["description"]?.toString() ?? "";
-                    final String cityName =
-                        location['cities']?['city_name']?.toString() ??
-                            "No City";
-                    final String? locationPic = location["location_pic"]
-                        ?.toString();
+                      // Data Extraction
+                      final String locationName =
+                          location["location_name"]?.toString() ?? "Unknown";
+                      final String cityName =
+                          location['cities']?['city_name']?.toString() ?? "No City";
+                      final String? locationPic = location["location_pic"]?.toString();
 
-                    final List<Map<String, String>> tagDetails = (location['location_tags'] as List? ?? [])
-                        .map((entry) => {
-                      "name": entry['interests']['name'].toString(),
-                      "image": entry['interests']['image'].toString(),
-                    })
-                        .toList();
-
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
+                      return Material(
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.shade200),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 1. IMAGE SECTION
-                          ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(15),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => LocationsInfo(
+                                  location: location,
+                                  onUpdate: () => _loadData(), // Refresh the list after editing
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(color: Colors.grey.shade200),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.05),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
                             ),
-                            child: Image.network(
-                              locationPic ??
-                                  'https://via.placeholder.com/300x200',
-                              height: 180,
-                              // Slightly reduced to give text more breathing room
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(
-                                    height: 180,
-                                    color: Colors.grey[200],
-                                    child: const Icon(
-                                      Icons.broken_image,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                            ),
-                          ),
-
-                          // 2. CONTENT SECTION
-                          Padding(
-                            padding: const EdgeInsets.all(12.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  locationName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
+                                ClipRRect(
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(15),
                                   ),
-                                ),
-                                Text(
-                                  cityName,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(
-                                      0xff1a4d8c,
-                                    ).withOpacity(0.6),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Description',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                Text(
-                                  locationDesc,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                // DYNAMIC TAGS ROW
-                                const Text(
-                                  'Tags:',
-                                  style: TextStyle(
-                                    color: Colors.blueGrey,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Wrap(
-                                  spacing: 4,
-                                  runSpacing: 4,
-                                  children: tagDetails.take(3).map((name) => Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey[100],
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: Colors.grey.shade200),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.02),
-                                          blurRadius: 2,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Image.network(
-                                          name['image']!,
-                                          width: 20, // Small icon size
-                                          height: 20,
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (context, error, stackTrace) =>
-                                          const Icon(Icons.category, size: 18),
-                                        ),
-                                        const SizedBox(width: 8), // Gap between icon and text
-                                        // 2. The Tag Name
-                                        Text(
-                                          name['name']!,
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                            color: Color(0xff1a4d8c), // Your primary blue
+                                  child: Image.network(
+                                    locationPic ?? 'https://via.placeholder.com/300x200',
+                                    height: 180,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        Container(
+                                          height: 180,
+                                          color: Colors.grey[200],
+                                          child: const Icon(
+                                            Icons.broken_image,
+                                            color: Colors.grey,
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  )).toList(),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(12.0),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        locationName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 25,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        cityName,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xff1a4d8c).withOpacity(0.6),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-
-                          const Spacer(),
-
-                          Row(
-                            children: [
-                              // 3. ACTIONS SECTION
-                              Padding(
-                                padding: EdgeInsetsGeometry.symmetric(
-                                  vertical: 20,
-                                  horizontal: 10,
-                                ),
-                                child: Row(
-                                  children: [
-                                    ElevatedButton.icon(
-                                      onPressed: () {},
-                                      label: Text("Edit"),
-                                      icon: Icon(Icons.edit),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Color(0xff1a4d8c),
-                                        foregroundColor: Colors.white,
-                                        minimumSize: Size(200, 20),
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            15,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              Padding(
-                                padding: EdgeInsetsGeometry.all(5),
-                                child: Row(
-                                  children: [
-                                    ElevatedButton(
-                                      onPressed: () {},
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.white,
-                                        foregroundColor: Colors.black,
-                                        elevation: 0,
-                                        side: BorderSide(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                      ),
-                                      child: Icon(Icons.delete),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
+                        ),
+                      );
+                    },
+                  ),
+              ],
             ),
           ],
         ),
