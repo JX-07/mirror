@@ -152,4 +152,15 @@ class AuthService {
         .update({'password': newPassword})
         .eq('id', userId);
   }
+
+  Future<void> deleteAccount() async {
+    final userId = currentUserData?['id'];
+    if (userId == null) throw 'User session not found';
+
+    // 1. Delete from database
+    await _client.from('user').delete().eq('id', userId);
+
+    // 2. Clear local session
+    await logOut();
+  }
 }

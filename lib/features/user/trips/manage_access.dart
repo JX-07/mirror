@@ -41,7 +41,8 @@ class _ManageAccessState extends State<ManageAccess> {
       if (mounted) {
         setState(() {
           _ownerData = ownerRes;
-          _members = membersRes;
+          // Filter out the owner from the members list to prevent double display
+          _members = membersRes.where((m) => m['access'] != 'Owner').toList();
           _isLoading = false;
         });
       }

@@ -24,13 +24,6 @@ class _DashboardState extends State<Dashboard> {
   List<Map<String, dynamic>> _rawVisits = [];
   List<Map<String, dynamic>> _topVisitedList = [];
 
-  String _topLocationName = "N/A";
-  String _topLocationDetails = "";
-  String _prevLocationName = "N/A";
-  String _prevLocationDetails = "";
-  String _topTagName = "N/A";
-  String _topTagStats = "";
-
   List<int> _monthlyTrips = List.filled(12, 0);
   List<int> _dailyTrips = [];
   List<DateTime> _allTrips = [];
@@ -72,38 +65,6 @@ class _DashboardState extends State<Dashboard> {
           .from('trip')
           .select('trip_date');
 
-      // Fetch Top Liked Locations (Top 2 for comparison)
-      final topLocationsResponse = await SupabaseService.client
-          .from('locations')
-          .select('*, cities:City(city_name, states:States(state_name))')
-          .order('likes', ascending: false)
-          .limit(2);
-
-      final List<dynamic> topLoc = topLocationsResponse as List<dynamic>;
-      
-      // Fetch Most Popular Tag
-      final tagEngagementResponse = await SupabaseService.client
-          .from('location_tags')
-          .select('interest:interests(name), location:locations(likes)');
-      
-      final List<dynamic> tagEngagement = tagEngagementResponse as List<dynamic>;
-      Map<String, int> tagLikes = {};
-      for (var entry in tagEngagement) {
-        if (entry['interest'] != null && entry['location'] != null) {
-          final tagName = entry['interest']['name'] as String;
-          final likes = (entry['location']['likes'] as num?)?.toInt() ?? 0;
-          tagLikes[tagName] = (tagLikes[tagName] ?? 0) + likes;
-        }
-      }
-      
-      String bestTag = "N/A";
-      int bestTagLikes = 0;
-      if (tagLikes.isNotEmpty) {
-        final sortedTags = tagLikes.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-        bestTag = sortedTags.first.key;
-        bestTagLikes = sortedTags.first.value;
-      }
-
       final List<dynamic> rawTrips = tripResponse as List<dynamic>;
       _allTrips = rawTrips.map((t) => DateTime.parse(t['trip_date'] as String)).toList();
       
@@ -130,20 +91,6 @@ class _DashboardState extends State<Dashboard> {
         setState(() {
           _totalUsers = userCount;
           _totalDestinations = locationCount;
-          
-          if (topLoc.isNotEmpty) {
-            final top = topLoc[0];
-            _topLocationName = top['location_name'] ?? 'N/A';
-            _topLocationDetails = "${top['cities']['city_name']}, ${top['cities']['states']['state_name']}";
-          }
-          if (topLoc.length > 1) {
-            final prev = topLoc[1];
-            _prevLocationName = prev['location_name'] ?? 'N/A';
-            _prevLocationDetails = "${prev['cities']['city_name']}, ${prev['cities']['states']['state_name']}";
-          }
-
-          _topTagName = bestTag;
-          _topTagStats = "$bestTagLikes trips";
 
           // Calculate User Growth %
           if (userCount > newUsersCount && (userCount - newUsersCount) > 0) {
@@ -318,33 +265,6 @@ class _DashboardState extends State<Dashboard> {
                   icon: Icons.location_on_rounded,
                   iconColor: const Color(0xFF92400E),
                   iconBgColor: const Color(0xFFFEF3C7),
-                ),
-                _buildStatCard(
-                  title: 'Most Liked Place',
-                  value: _isLoading ? '...' : _topLocationName,
-                  percentage: "",
-                  period: "Current: $_topLocationDetails",
-                  icon: Icons.favorite_rounded,
-                  iconColor: const Color(0xFFDB2777),
-                  iconBgColor: const Color(0xFFFCE7F3),
-                ),
-                _buildStatCard(
-                  title: 'Last Month Most Liked',
-                  value: _isLoading ? '...' : _prevLocationName,
-                  percentage: "",
-                  period: "Previous: $_prevLocationDetails",
-                  icon: Icons.history_rounded,
-                  iconColor: const Color(0xFF7C3AED),
-                  iconBgColor: const Color(0xFFEDE9FE),
-                ),
-                _buildStatCard(
-                  title: 'Trending Tag',
-                  value: _isLoading ? '...' : _topTagName,
-                  percentage: _topTagStats,
-                  period: " with engagement tag",
-                  icon: Icons.local_offer_rounded,
-                  iconColor: const Color(0xFF0D9488),
-                  iconBgColor: const Color(0xFFCCFBF1),
                 ),
               ],
             ),

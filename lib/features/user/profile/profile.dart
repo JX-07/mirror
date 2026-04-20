@@ -149,7 +149,7 @@ class _ProfileState extends State<Profile> {
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
-                      context.push('/manage_admin');
+                      context.push('/settings');
                     },
                   ),
                   if (!isAdmin)

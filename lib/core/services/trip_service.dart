@@ -10,81 +10,81 @@ class TripService {
 
   /// Fetches the user's closest upcoming or ongoing trip.
   /// Returns a Map of the trip data, or null if no trip is found.
-  static Future<Map<String, dynamic>?> fetchCurrentTrip() async {
-    try {
-      dynamic userId;
+    static Future<Map<String, dynamic>?> fetchCurrentTrip() async {
+      try {
+        dynamic userId = AuthService.currentUserId;
 
-      // 1. Get the current user's ID (int8) from AuthService
-      if (AuthService.currentUserData != null) {
-        userId = AuthService.currentUserData!['id'];
-      }
+        // If not logged in, return null immediately
+        if (userId == null) return null;
 
-      // If not logged in, return null immediately
-      if (userId == null) return null;
+        final now = DateTime.now();
 
-      final now = DateTime.now();
+        // 2. Query trip_members instead of trip to include joined trips
+        final response = await _client
+            .from('trip_members')
+            .select('trip(*, states:state(state_name, state_pic))')
+            .eq('user', userId);
 
-      // 2. Query the database
-      // We fetch trips to find the one that is currently ongoing or the next upcoming one
-      final response = await _client
-          .from('trip')
-          .select('*, states:state(state_name, state_pic)')
-          .eq('user', userId)
-          .order('trip_date', ascending: true);
+        if (response.isNotEmpty) {
+          final trips = response
+              .where((m) => m['trip'] != null)
+              .map((m) => m['trip'] as Map<String, dynamic>)
+              .toList();
 
-      if (response.isNotEmpty) {
-        final trips = List<Map<String, dynamic>>.from(response);
-        final today = DateTime(now.year, now.month, now.day);
-        
-        // Find if there's an ongoing trip
-        for (var trip in trips) {
-          if (trip['trip_date'] != null) {
-            final startDate = DateTime.parse(trip['trip_date']);
-            final days = trip['days'] ?? 0;
-            final endDate = startDate.add(Duration(days: days));
-            
-            // Trip is ongoing if today is between start and end (inclusive of start)
-            if ((startDate.isBefore(today) || startDate.isAtSameMomentAs(today)) && endDate.isAfter(today)) {
-              return trip;
+          final today = DateTime(now.year, now.month, now.day);
+
+          // Find if there's an ongoing trip
+          for (var trip in trips) {
+            if (trip['trip_date'] != null) {
+              final startDate = DateTime.parse(trip['trip_date']);
+              final days = trip['days'] ?? 0;
+              final endDate = startDate.add(Duration(days: days));
+
+              // Trip is ongoing if today is between start and end (inclusive of start)
+              if ((startDate.isBefore(today) || startDate.isAtSameMomentAs(today)) && endDate.isAfter(today)) {
+                return trip;
+              }
+            }
+          }
+
+          // Sort trips to find the first upcoming one
+          trips.sort((a, b) => (a['trip_date'] ?? '').compareTo(b['trip_date'] ?? ''));
+
+          // If no ongoing trip, find the first upcoming one
+          for (var trip in trips) {
+            if (trip['trip_date'] != null) {
+              final startDate = DateTime.parse(trip['trip_date']);
+              if (startDate.isAfter(today)) {
+                return trip;
+              }
             }
           }
         }
+        return null; // No trip found
 
-        // If no ongoing trip, find the first upcoming one
-        for (var trip in trips) {
-          if (trip['trip_date'] != null) {
-            final startDate = DateTime.parse(trip['trip_date']);
-            if (startDate.isAfter(today)) {
-              return trip;
-            }
-          }
-        }
+      } catch (e) {
+        debugPrint("Error in TripService fetchCurrentTrip: $e");
+        return null;
       }
-      return null; // No trip found
-
-    } catch (e) {
-      debugPrint("Error in TripService fetchCurrentTrip: $e");
-      return null;
     }
-  }
 
-  /// Fetches bookings (attachments) for a specific trip.
-  /// Path: trip -> trip_day -> trip_place -> attachment
-  static Future<List<Map<String, dynamic>>> fetchTripBookings(int tripId) async {
-    try {
-      
-      final response = await _client
-          .from('trip_place')
-          .select('*, trip_day!inner(*)')
-          .eq('trip_day.trip', tripId)
-          .not('attachment', 'is', null);
+    /// Fetches bookings (attachments) for a specific trip.
+    /// Path: trip -> trip_day -> trip_place -> attachment
+    static Future<List<Map<String, dynamic>>> fetchTripBookings(int tripId) async {
+      try {
 
-      return List<Map<String, dynamic>>.from(response);
-    } catch (e) {
-      debugPrint("Error fetching bookings: $e");
-      return [];
+        final response = await _client
+            .from('trip_place')
+            .select('*, trip_day!inner(*)')
+            .eq('trip_day.trip', tripId)
+            .not('attachment', 'is', null);
+
+        return List<Map<String, dynamic>>.from(response);
+      } catch (e) {
+        debugPrint("Error fetching bookings: $e");
+        return [];
+      }
     }
-  }
 
   /// Fetches a list of highly rated or recent trips to display as "Top Picks".
   static Future<List<Map<String, dynamic>>> fetchTopPicks() async {
@@ -403,7 +403,7 @@ class TripService {
       }
 
       // Step C: Delete trip_member records
-      await _client.from('trip_member').delete().eq('trip', tripId);
+      await _client.from('trip_members').delete().eq('trip', tripId);
 
       // Step D: Delete trip_day records (trip_day.trip → trip.id int8)
       await _client.from('trip_day').delete().eq('trip', tripId);

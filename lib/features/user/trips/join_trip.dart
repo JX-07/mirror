@@ -53,17 +53,16 @@ class _JoinTripState extends State<JoinTrip> {
       }
 
       // 3. Attempt to add member directly
-      // Because of your Composite Key, if they exist, this will fail
-      // and we can catch that specific error.
+      // Since trip_members now has its own ID, we still want to avoid
+      // duplicate entries if a unique constraint exists on (user, trip).
       try {
         await TripService.addMember(userId, tripId, 'Editor');
       } catch (e) {
         // Check if the error is "Unique Constraint Violation" (User already in trip)
-        // Usually, Supabase/Postgrest error codes contain '23505'
         if (e.toString().contains('23505')) {
           debugPrint('User already a member, redirecting...');
         } else {
-          rethrow; // It's a real error (connection, etc.)
+          rethrow;
         }
       }
 

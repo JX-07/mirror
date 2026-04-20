@@ -206,7 +206,6 @@ class _EditProfileState extends State<EditProfile> {
                 child: ElevatedButton(
                   onPressed: () async {
                     if (passFormKey.currentState!.validate()) {
-                      // Logic to update password in your custom Supabase table
                       await _authService.updateOnlyPassword(newPassCtrl.text);
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(

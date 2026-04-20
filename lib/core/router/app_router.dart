@@ -6,7 +6,8 @@ import 'package:kakitravel/features/user/profile/interests.dart';
 import 'package:kakitravel/features/user/profile/party.dart';
 import 'package:kakitravel/features/user/profile/preferences.dart';
 import 'package:kakitravel/features/user/profile/profile.dart';
-import 'package:kakitravel/features/user/tests.dart';
+import 'package:kakitravel/features/user/profile/settings.dart';
+import 'package:kakitravel/features/user/translate/translate_speech.dart';
 import 'package:kakitravel/features/user/trips/itinerary.dart';
 import 'package:kakitravel/features/user/trips/manage_access.dart';
 import 'package:kakitravel/features/user/trips/new_trip.dart';
@@ -69,9 +70,12 @@ final appRouter = GoRouter(
     GoRoute(path: '/party', builder: (context, state) => const Party()),
     GoRoute(path: '/budget', builder: (context, state) => const Budget()),
     GoRoute(path: '/interests', builder: (context, state) => const Interests()),
-    GoRoute(path: '/saved', builder: (context, state) => const Saved()),
+    GoRoute(path: '/settings', builder: (context, state) => const Settings()),
     GoRoute(path: '/new_trip', builder: (context, state) => const NewTrip()),
-    
+
+    //translate
+    GoRoute(path: '/translate_speech', builder: (context, state) => const TranslateSpeech()),
+
     GoRoute(path: '/itinerary/:id', builder: (context, state) {
       final id = int.parse(state.pathParameters['id']!);
       return Itinerary(tripId: id);
