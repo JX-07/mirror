@@ -29,7 +29,23 @@ class _LocationsState extends State<Locations> {
   List<Map<String, dynamic>> _availableCities = [];
   List<int> _selectedCityIds = []; // Stores the ID of the selected city
   bool _isCitiesLoading = true;
-  int? _newLocationCityId;
+  int? _addLocationCityId = null;
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _descController = TextEditingController();
+  bool _isUploading = false;
+
+  @override
+  void dispose() {
+    // Remove _animationController?.dispose(); // DELETE THIS LINE
+    _nameController.dispose();
+    _descController.dispose();
+    _searchController.dispose(); // Add this
+    _focusCity.dispose();
+    _focusState.dispose();
+    _focusDesc.dispose();
+    super.dispose();
+  }
 
   Future<List<Map<String, dynamic>>> fetchLocations() async {
     final response = await Supabase.instance.client
@@ -47,12 +63,115 @@ class _LocationsState extends State<Locations> {
     return List<Map<String, dynamic>>.from(response);
   }
 
+  Future<void> _addLocationInfo() async {
+    // 1. Validation
+    if (_addLocationCityId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Select a city")));
+      return;
+    }
 
+    // 2. Show Loading Dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
 
+    try {
+      print("STEP 1: Starting to add location");
 
+      // 3. Upload Image (If selected)
+      String? imageUrl;
+      if (_selectedImage != null) {
+        print("STEP 2: Uploading image...");
+        final fileName =
+            'locations/${DateTime.now().millisecondsSinceEpoch}.png';
+        await Supabase.instance.client.storage
+            .from('KakiTravel') // Ensure this bucket exists
+            .upload(fileName, _selectedImage!);
+
+        imageUrl = Supabase.instance.client.storage
+            .from('KakiTravel')
+            .getPublicUrl(fileName);
+        print("STEP 3: Image uploaded → $imageUrl");
+      }
+
+      // 4. Insert Location
+      print("STEP 4: Inserting location into DB...");
+      final newLocation = await Supabase.instance.client
+          .from('locations')
+          .insert({
+            'location_name': _nameController.text,
+            'description': _descController.text,
+            'location_pic': imageUrl, // Using the uploaded image URL
+            'City': _addLocationCityId,
+          })
+          .select('id')
+          .single();
+
+      final int locationId = newLocation['id'];
+      print("STEP 5: Location inserted with ID: $locationId");
+
+      // 5. Loop through and link tags
+      print("STEP 6: Inserting tags...");
+      for (String tagName in newLocationTags) {
+        final interest = await Supabase.instance.client
+            .from('interests')
+            .select('id')
+            .eq('name', tagName)
+            .single();
+
+        // Using the exact column names: 'location' and 'interest'
+        await Supabase.instance.client.from('location_tags').insert({
+          'location': locationId,
+          'interest': interest['id'],
+        });
+      }
+      print("STEP 7: All tags linked successfully");
+
+      // 6. Success Execution
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _loadData();
+
+          // 1. Close the Loading Dialog (The top-most overlay)
+          if (Navigator.canPop(context)) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+
+          // 2. Close the "Add Location" Dialog
+          // We check canPop again to ensure we are closing the dialog, not the screen
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          }
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Location added successfully!")),
+          );
+        });
+      }
+    } catch (e) {
+      print("CRITICAL ERROR: $e");
+
+      // 7. Handle Error Safely
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          // Only try to pop the loading dialog if it's actually there
+          if (Navigator.canPop(context)) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
+
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text("Error: $e")));
+        });
+      }
+    }
+  }
 
   final _formKey = GlobalKey<FormState>();
-
 
   final FocusNode _focusCity = FocusNode();
   final FocusNode _focusState = FocusNode();
@@ -74,8 +193,6 @@ class _LocationsState extends State<Locations> {
     }
   }
 
-
-
   @override
   void initState() {
     super.initState();
@@ -85,9 +202,12 @@ class _LocationsState extends State<Locations> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    // Replace this with your actual fetch function
     final data = await fetchLocations();
+
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
       _allLocations = data;
       _filteredLocations = data;
@@ -130,15 +250,21 @@ class _LocationsState extends State<Locations> {
 
     setState(() {
       _filteredLocations = _allLocations.where((loc) {
-        final nameMatches = loc["location_name"].toString().toLowerCase().contains(keyword);
+        final nameMatches = loc["location_name"]
+            .toString()
+            .toLowerCase()
+            .contains(keyword);
 
         // Tag Filter
-        final tagMatches = _dashboardFilterTags.isEmpty ||
-            (loc['location_tags'] as List).any((t) =>
-                _dashboardFilterTags.contains(t['interests']?['name']));
+        final tagMatches =
+            _dashboardFilterTags.isEmpty ||
+            (loc['location_tags'] as List).any(
+              (t) => _dashboardFilterTags.contains(t['interests']?['name']),
+            );
 
         // City Filter (Now works because _selectedCityIds is a List<int>)
-        final cityMatches = _selectedCityIds.isEmpty ||
+        final cityMatches =
+            _selectedCityIds.isEmpty ||
             _selectedCityIds.contains(loc['cities']?['id']);
 
         return nameMatches && tagMatches && cityMatches;
@@ -212,6 +338,7 @@ class _LocationsState extends State<Locations> {
                                         ),
 
                                         TextFormField(
+                                          controller: _nameController,
                                           decoration: InputDecoration(
                                             hintText: _focusCity.hasFocus
                                                 ? ""
@@ -248,8 +375,15 @@ class _LocationsState extends State<Locations> {
                                         const SizedBox(height: 15),
 
                                         Text("City"),
-                                        DropdownButtonFormField<int>( // 1. Use int for IDs
-                                          value: _newLocationCityId,
+                                        DropdownButtonFormField<int>(
+                                          initialValue:
+                                              _availableCities.any(
+                                                (city) =>
+                                                    city['id'] ==
+                                                    _addLocationCityId,
+                                              )
+                                              ? _addLocationCityId
+                                              : null,
                                           style: TextStyle(
                                             fontSize: 15,
                                             color: Colors.black54,
@@ -259,23 +393,32 @@ class _LocationsState extends State<Locations> {
                                             filled: true,
                                             fillColor: Colors.grey[200],
                                             enabledBorder: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(20),
-                                              borderSide: BorderSide(color: Colors.grey, width: 1),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              borderSide: BorderSide(
+                                                color: Colors.grey,
+                                                width: 1,
+                                              ),
                                             ),
                                           ),
                                           // 2. Map from your dynamic list
                                           items: _availableCities.map((city) {
                                             return DropdownMenuItem<int>(
-                                              value: city['id'], // Use ID as the value
-                                              child: Text(city['city_name']), // Show the name to user
+                                              value: city['id'],
+                                              // Use ID as the value
+                                              child: Text(
+                                                city['city_name'],
+                                              ), // Show the name to user
                                             );
                                           }).toList(),
-                                          onChanged: (int? newValue) {
+                                          onChanged: (val) {
                                             setState(() {
-                                              _newLocationCityId = newValue;
+                                              _addLocationCityId = val;
                                             });
                                           },
-                                          validator: (value) => value == null ? "Please select a city" : null,
+                                          validator: (value) => value == null
+                                              ? "Please select a city"
+                                              : null,
                                         ),
 
                                         const SizedBox(height: 15),
@@ -283,7 +426,7 @@ class _LocationsState extends State<Locations> {
                                         Text("Description"),
                                         TextFormField(
                                           maxLines: 3,
-
+                                          controller: _descController,
                                           decoration: InputDecoration(
                                             hintText: _focusDesc.hasFocus
                                                 ? ""
@@ -337,8 +480,12 @@ class _LocationsState extends State<Locations> {
                                                 });
                                               },
                                               itemBuilder: (context) =>
-                                                  _availableTagsFromDB.map((tagMap) {
-                                                    final tagName = tagMap['name'] as String;
+                                                  _availableTagsFromDB.map((
+                                                    tagMap,
+                                                  ) {
+                                                    final tagName =
+                                                        tagMap['name']
+                                                            as String;
                                                     return CheckedPopupMenuItem<
                                                       String
                                                     >(
@@ -465,10 +612,9 @@ class _LocationsState extends State<Locations> {
                               ),
                               actions: [
                                 ElevatedButton(
-                                  onPressed: () {
+                                  onPressed: () async {
                                     if (_formKey.currentState!.validate()) {
-                                      Navigator.pop(context);
-                                      print("Form is valid! Saving data...");
+                                      await _addLocationInfo();
                                     }
                                   },
                                   child: const Text("+  Add A New Location"),
@@ -546,14 +692,15 @@ class _LocationsState extends State<Locations> {
                         });
                         _applyFilters();
                       },
-                      itemBuilder: (context) => _availableTagsFromDB.map((tagMap) {
-                        final tagName = tagMap['name'] as String;
-                        return CheckedPopupMenuItem<String>(
-                          value: tagName,
-                          checked: _dashboardFilterTags.contains(tagName),
-                          child: Text(tagName),
-                        );
-                      }).toList(),
+                      itemBuilder: (context) =>
+                          _availableTagsFromDB.map((tagMap) {
+                            final tagName = tagMap['name'] as String;
+                            return CheckedPopupMenuItem<String>(
+                              value: tagName,
+                              checked: _dashboardFilterTags.contains(tagName),
+                              child: Text(tagName),
+                            );
+                          }).toList(),
                       child: OutlinedButton.icon(
                         onPressed: null,
                         label: Text(
@@ -613,7 +760,8 @@ class _LocationsState extends State<Locations> {
                         label: Text(
                           _selectedCityIds.isEmpty
                               ? "City"
-                              : "City (${_selectedCityIds.length})", // Now dynamic!
+                              : "City (${_selectedCityIds.length})",
+                          // Now dynamic!
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -654,14 +802,16 @@ class _LocationsState extends State<Locations> {
                 if (!_isLoading && _filteredLocations.isNotEmpty)
                   GridView.builder(
                     shrinkWrap: true,
-                    itemCount: _filteredLocations.length, // Use the filtered list
+                    itemCount: _filteredLocations.length,
+                    // Use the filtered list
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 15,
-                      mainAxisSpacing: 15,
-                      childAspectRatio: 0.70,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 15,
+                          mainAxisSpacing: 15,
+                          childAspectRatio: 0.70,
+                        ),
                     itemBuilder: (context, index) {
                       final location = _filteredLocations[index];
 
@@ -669,8 +819,10 @@ class _LocationsState extends State<Locations> {
                       final String locationName =
                           location["location_name"]?.toString() ?? "Unknown";
                       final String cityName =
-                          location['cities']?['city_name']?.toString() ?? "No City";
-                      final String? locationPic = location["location_pic"]?.toString();
+                          location['cities']?['city_name']?.toString() ??
+                          "No City";
+                      final String? locationPic = location["location_pic"]
+                          ?.toString();
 
                       return Material(
                         color: Colors.transparent,
@@ -683,7 +835,8 @@ class _LocationsState extends State<Locations> {
                               MaterialPageRoute(
                                 builder: (context) => LocationsInfo(
                                   location: location,
-                                  onUpdate: () => _loadData(), // Refresh the list after editing
+                                  onUpdate: () =>
+                                      _loadData(), // Refresh the list after editing
                                 ),
                               ),
                             );
@@ -709,25 +862,28 @@ class _LocationsState extends State<Locations> {
                                     top: Radius.circular(15),
                                   ),
                                   child: Image.network(
-                                    locationPic ?? 'https://via.placeholder.com/300x200',
+                                    locationPic ??
+                                        'https://via.placeholder.com/300x200',
                                     height: 180,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        Container(
-                                          height: 180,
-                                          color: Colors.grey[200],
-                                          child: const Icon(
-                                            Icons.broken_image,
-                                            color: Colors.grey,
-                                          ),
-                                        ),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
+                                              height: 180,
+                                              color: Colors.grey[200],
+                                              child: const Icon(
+                                                Icons.broken_image,
+                                                color: Colors.grey,
+                                              ),
+                                            ),
                                   ),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.all(12.0),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         locationName,
@@ -743,7 +899,9 @@ class _LocationsState extends State<Locations> {
                                         style: TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
-                                          color: const Color(0xff1a4d8c).withOpacity(0.6),
+                                          color: const Color(
+                                            0xff1a4d8c,
+                                          ).withOpacity(0.6),
                                         ),
                                       ),
                                     ],
