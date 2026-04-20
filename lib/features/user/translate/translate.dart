@@ -259,7 +259,7 @@ class _TranslateState extends State<Translate> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w500,
-                color: _isListening ? Colors.orange : Colors.black, // Subtle hint of activity
+                color: _isListening ? Colors.orange : Colors.black,
               )
           ),
 
@@ -271,7 +271,6 @@ class _TranslateState extends State<Translate> {
               IconButton(icon: const Icon(Icons.volume_up, size: 20, color: Colors.blueGrey), onPressed: () {}),
               const Spacer(),
 
-              // Updated Mic Button with state logic
               IconButton(
                 style: IconButton.styleFrom(
                   backgroundColor: _isListening ? Colors.red : Colors.orange, // Red when listening

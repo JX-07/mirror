@@ -67,7 +67,7 @@ class MainShell extends StatelessWidget {
                       selectedIndex: selectedIndex,
                       label: 'Location',
                       icon: Icons.location_on_rounded,
-                      onTap: () => context.go('/location'),
+                      onTap: () => context.go('/locations'),
                     ),
                     _buildDestination(
                       context: context,
