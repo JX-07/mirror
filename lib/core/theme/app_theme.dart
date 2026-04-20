@@ -1,11 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 
 class AppTheme {
   AppTheme._();
 
+  static const String _themeKey = 'theme_mode';
   static final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
+
+  /// Initializes the theme from SharedPreferences.
+  static Future<void> initTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? themeStr = prefs.getString(_themeKey);
+    
+    if (themeStr != null) {
+      if (themeStr == 'dark') {
+        themeNotifier.value = ThemeMode.dark;
+      } else if (themeStr == 'light') {
+        themeNotifier.value = ThemeMode.light;
+      }
+    }
+    
+    // Listen for changes and save to SharedPreferences
+    themeNotifier.addListener(_saveTheme);
+  }
+
+  static Future<void> _saveTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    String themeStr = 'light';
+    if (themeNotifier.value == ThemeMode.dark) themeStr = 'dark';
+    
+    await prefs.setString(_themeKey, themeStr);
+  }
 
   static ThemeData lightTheme = ThemeData(
     useMaterial3: true,

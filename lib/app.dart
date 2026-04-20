@@ -37,7 +37,9 @@ class _KakiTravelAppState extends State<KakiTravelApp> {
     if (_isCheckingSession) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
+        theme: AppTheme.themeNotifier.value == ThemeMode.dark
+            ? AppTheme.darkTheme
+            : AppTheme.lightTheme,
         home: const Scaffold(
           body: Center(
             child: CircularProgressIndicator(),
