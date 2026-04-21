@@ -10,6 +10,7 @@ import 'package:kakitravel/features/user/translate/translate_speech.dart';
 import 'package:kakitravel/features/user/trips/itinerary.dart';
 import 'package:kakitravel/features/user/trips/manage_access.dart';
 import 'package:kakitravel/features/user/trips/new_trip.dart';
+import 'package:kakitravel/features/user/trips/trip_public.dart';
 import 'package:kakitravel/features/user/trips/trips.dart';
 import 'package:kakitravel/features/user/welcome/forget_password.dart';
 import 'package:kakitravel/features/user/welcome/welcome.dart';
@@ -75,6 +76,7 @@ final appRouter = GoRouter(
     //translate
     GoRoute(path: '/translate_speech', builder: (context, state) => const TranslateSpeech()),
 
+    //trip
     GoRoute(path: '/itinerary/:id', builder: (context, state) {
       final id = int.parse(state.pathParameters['id']!);
       return Itinerary(tripId: id);
@@ -83,10 +85,15 @@ final appRouter = GoRouter(
       final id = int.parse(state.pathParameters['id']!);
       return ManageAccess(tripId: id);
     }),
+    GoRoute(path: '/trip_public/:id', builder: (context, state) {
+      final id = int.parse(state.pathParameters['id']!);
+      return TripPublic(tripId: id);
+    }),
     GoRoute(path: '/join/:token', builder: (context, state) {
       final token = state.pathParameters['token']!;
       return JoinTrip(token: token);
     }),
+
     
     // Default
     GoRoute(path: '/', redirect: (context, state) => '/welcome'),

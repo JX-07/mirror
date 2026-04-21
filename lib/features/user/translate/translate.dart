@@ -23,7 +23,6 @@ class _TranslateScreenState extends State<TranslateScreen> {
   final TextEditingController _sourceController = TextEditingController();
   final TextEditingController _targetController = TextEditingController();
   bool _showSourceClear = false;
-  String _activeTab = 'Text';
   bool _isTranslating = false;
   String? _detectedLanguageCode;
   Timer? _debounceTimer;
@@ -369,44 +368,6 @@ class _TranslateScreenState extends State<TranslateScreen> {
     });
   }
 
-  Widget _buildTopButton(String label, IconData icon) {
-    bool isActive = _activeTab == label;
-
-    return Expanded(
-      child: isActive
-          ? ElevatedButton.icon(
-        onPressed: () => setState(() => _activeTab = label),
-        icon: Icon(icon, size: 20),
-        label: Text(label),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      )
-          : OutlinedButton.icon(
-        // onPressed: () => setState(() => _activeTab = label),
-        onPressed: () {
-          if (label == 'Conversation') {
-            // Jump to the speech screen instead of switching tabs locally
-            context.push('/translate_speech');
-          } else {
-            // Standard tab switching for 'Text'
-            setState(() => _activeTab = label);
-          }
-        },
-        icon: Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-        label: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          side: BorderSide(color: Theme.of(context).colorScheme.primary),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-    );
-  }
-
   Widget _buildLanguageButton(String language, bool isSource) {
     String displayLanguage = language;
     if (isSource && language == 'Auto Detect' && _detectedLanguageCode != null) {
@@ -455,25 +416,30 @@ class _TranslateScreenState extends State<TranslateScreen> {
               spacing: 25,
               children: [
                 Text(
-                  'Translate',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    shadows: [
-                      const Shadow(
-                        blurRadius: 1.2,
-                        offset: Offset(1.3, 1.4),
-                        color: Colors.black38,
-                      ),
-                    ],
+                  Text(
+                    'Translate',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      shadows: [
+                        const Shadow(
+                          blurRadius: 1.2,
+                          offset: Offset(1.3, 1.4),
+                          color: Colors.black38,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Row(
-                  spacing: 12,
-                  children: [
-                    _buildTopButton('Text', Icons.text_fields_rounded),
-                    _buildTopButton('Conversation', Icons.chat_outlined),
-                  ],
-                ),
-                if (_activeTab == 'Text') ...[
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      context.push('/translate_speech');
+                    },
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12)
+                    ),
+                    label: Text('Conversation'),
+                    icon: Icon(Icons.chat_rounded),
+                  )
+                ],
+              ),
                   Row(
                     children: [
                       _buildLanguageButton(_sourceLanguage, true),
@@ -569,16 +535,13 @@ class _TranslateScreenState extends State<TranslateScreen> {
                       ),
                     ],
                   ),
-                ] else ...[
-                  // REPLACE THIS PART WITH CONVERSATION !!
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    );
-  }
+        );
+      }
+
 
   Widget _buildTranslationBox(
       BuildContext context, {
@@ -611,8 +574,8 @@ class _TranslateScreenState extends State<TranslateScreen> {
             TextField(
               controller: controller,
               readOnly: isReadOnly,
-              maxLines: 5,
-              minLines: 3,
+              maxLines: 6,
+              minLines: 4,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(

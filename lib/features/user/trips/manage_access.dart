@@ -31,8 +31,8 @@ class _ManageAccessState extends State<ManageAccess> {
     try {
       final trip = await TripService.getTripDetail(widget.tripId);
       final currentUserId = AuthService.currentUserId;
-      
-      _isOwner = trip['user'] == currentUserId;
+
+      _isOwner = trip['user'].toString() == currentUserId;
       _shareLink = 'https://kakitravel-web.vercel.app/join/${trip['invite_token']}';
 
       final ownerRes = await TripService.getTripOwner(widget.tripId);

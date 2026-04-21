@@ -7,6 +7,7 @@ import 'package:kakitravel/features/user/trips/expenses.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/auth_service.dart' show AuthService;
@@ -407,9 +408,36 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
       return;
     }
 
-    // 1. Pick Image
-    final FilePickerResult? result = await FilePicker.pickFiles(type: FileType.image);
-    if (result == null || result.files.single.path == null) return;
+    // 1. Pick Image (Camera or Gallery)
+    final ImagePicker picker = ImagePicker();
+    final XFile? pickedFile = await showModalBottomSheet<XFile?>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Gallery'),
+              onTap: () async {
+                final file = await picker.pickImage(source: ImageSource.gallery);
+                if (mounted) Navigator.pop(context, file);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded),
+              title: const Text('Camera'),
+              onTap: () async {
+                final file = await picker.pickImage(source: ImageSource.camera);
+                if (mounted) Navigator.pop(context, file);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (pickedFile == null) return;
+    final String imagePath = pickedFile.path;
 
     // 2. Pick Place (if multiple)
     Map<String, dynamic>? selectedPlace;
@@ -441,7 +469,7 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
     if (selectedPlace != null) {
       setState(() => _isGalleryLoading = true);
       try {
-        await TripService.uploadGalleryImage(widget.tripId, result.files.single.path!, selectedPlace['id'] as int);
+        await TripService.uploadGalleryImage(widget.tripId, imagePath, selectedPlace['id'] as int);
         await _fetchGallery();
       } catch (e) {
         debugPrint('Error uploading gallery image: $e');
@@ -857,7 +885,12 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                           ),
                           const Spacer(),
                           IconButton(onPressed: () {}, icon: const Icon(Icons.map_rounded)),
-                          IconButton(onPressed: () {}, icon: const Icon(Icons.public_rounded)),
+                          IconButton(
+                            onPressed: () {
+                              context.push('/trip_public/${widget.tripId}');
+                            },
+                            icon: const Icon(Icons.public_rounded)
+                          ),
                           IconButton(onPressed: _deleteTrip, icon: Icon(Icons.delete_rounded, color: Theme.of(context).colorScheme.error)),
                         ],
                       ),

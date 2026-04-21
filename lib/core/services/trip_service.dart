@@ -455,6 +455,54 @@ class TripService {
     });
   }
 
+  static Future<Map<String, dynamic>> fetchPublicTripPreview(dynamic tripId) async {
+    final id = tripId is String ? int.parse(tripId) : tripId as int;
+
+    // 1. Get Trip Detail with User and State
+    final trip = await _client
+        .from('trip')
+        .select('*, states:state(state_name, state_pic), user:user(username)')
+        .eq('id', id)
+        .single();
+
+    // 2. Get Member Count
+    final List<Map<String, dynamic>> membersList = await TripService.getTripMembersRows(id);
+    final int membersCount = membersList.length;
+
+    // 3. Get Total Expenses
+    final expensesResponse = await _client
+        .from('expense')
+        .select('total')
+        .eq('trip', id);
+
+    double totalExpense = 0;
+    if (expensesResponse != null) {
+      for (var row in expensesResponse) {
+        totalExpense += (row['total'] as num).toDouble();
+      }
+    }
+
+    // 4. Get Gallery
+    final galleryRes = await _client
+        .from('trip_gallery')
+        .select('*, trip_place!inner(day, location(location_name), trip_day!inner(trip)), user(username)')
+        .eq('trip_place.trip_day.trip', id);
+
+    // 5. Get All Places for the trip (to link new photos)
+    final placesRes = await _client
+        .from('trip_place')
+        .select('*, location(location_name), trip_day!inner(trip)')
+        .eq('trip_day.trip', id);
+
+    return {
+      ...trip,
+      'members_count': membersCount,
+      'total_expense': totalExpense,
+      'gallery': galleryRes ?? [],
+      'places': placesRes ?? [],
+    };
+  }
+
   static String _getPath(String url) {
     try {
       final uri = Uri.parse(url);
