@@ -159,12 +159,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim();
+    final isSearching = query.isNotEmpty;
+
     final topCities = _filteredCities.take(6).toList();
     final travelerPicks = _filteredLocations.take(6).toList();
     final tripsForYou = _filteredTrips.take(6).toList();
 
     final bool hasActiveFilters =
         _selectedInterests.isNotEmpty || _budgetMin > 0;
+
+    // ── Search results: merged cities + locations ──────────────
+    final searchCities = isSearching ? _filteredCities : <Map<String, dynamic>>[];
+    final searchLocations = isSearching ? _filteredLocations : <Map<String, dynamic>>[];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FA),
@@ -173,6 +180,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ? const Center(child: CircularProgressIndicator())
             : CustomScrollView(
           slivers: [
+            // ── Search bar ─────────────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -188,6 +196,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               color: Colors.grey[400], fontSize: 15),
                           prefixIcon: Icon(Icons.search,
                               color: Colors.grey[400], size: 20),
+                          suffixIcon: isSearching
+                              ? IconButton(
+                            icon: const Icon(Icons.close,
+                                size: 18, color: Colors.grey),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                          )
+                              : null,
                           filled: true,
                           fillColor: Colors.white,
                           contentPadding:
@@ -259,154 +277,285 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
 
-            SliverToBoxAdapter(
-              child: _SectionHeader(
-                title: 'Top Cities',
-                onMore: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => PopularPlacesScreen(
-                      title: 'Top Cities',
-                      items: _allCities
-                          .map((c) => PlaceItem(
-                        id: c['id'],
-                        name: c['city_name'] ?? '',
-                        subtitle: c['states']?['state_name']
-                            ?.toString() ??
-                            '',
-                        imageUrl:
-                        c['city_pic']?.toString() ?? '',
-                        rawData: c,
-                      ))
-                          .toList(),
-                      onTap: (item) {
-                        if (item.rawData != null) {
-                          Navigator.push(
+            // ── Search Results View ─────────────────────────────
+            if (isSearching) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+                  child: Text(
+                    '${searchCities.length + searchLocations.length} result${(searchCities.length + searchLocations.length) == 1 ? '' : 's'} for "$query"',
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey[500],
+                        fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+              if (searchCities.isEmpty && searchLocations.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 40),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(Icons.search_off_rounded,
+                              size: 48, color: Colors.grey[300]),
+                          const SizedBox(height: 12),
+                          Text('No results found',
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.grey[400],
+                                  fontWeight: FontWeight.w500)),
+                          const SizedBox(height: 4),
+                          Text('Try a different keyword',
+                              style: TextStyle(
+                                  fontSize: 13, color: Colors.grey[400])),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                // Cities group
+                if (searchCities.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                      child: Text('Cities',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey[500],
+                              letterSpacing: 0.8)),
+                    ),
+                  ),
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                        final city = searchCities[index];
+                        final name = city['city_name'] ?? '';
+                        final state =
+                            city['states']?['state_name']?.toString() ??
+                                '';
+                        final pic = city['city_pic']?.toString() ?? '';
+                        return _SearchResultTile(
+                          name: name,
+                          subtitle: state,
+                          imageUrl: pic,
+                          icon: Icons.location_city_rounded,
+                          onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => CityDetailScreen(
-                                    city: item.rawData!)),
-                          );
-                        }
+                                builder: (_) =>
+                                    CityDetailScreen(city: city)),
+                          ),
+                        );
                       },
+                      childCount: searchCities.length,
+                    ),
+                  ),
+                ],
+                // Locations group
+                if (searchLocations.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                      child: Text('Locations',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey[500],
+                              letterSpacing: 0.8)),
+                    ),
+                  ),
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                        final loc = searchLocations[index];
+                        final name = loc['location_name'] ?? '';
+                        final city =
+                            loc['cities']?['city_name']?.toString() ?? '';
+                        final pic =
+                            loc['location_pic']?.toString() ?? '';
+                        final price = double.tryParse(
+                            loc['price_range']?.toString() ?? '0') ??
+                            0;
+                        final priceLabel =
+                        price == 0 ? 'Free' : 'RM ${price.toInt()}';
+                        return _SearchResultTile(
+                          name: name,
+                          subtitle: city,
+                          imageUrl: pic,
+                          badge: priceLabel,
+                          icon: Icons.place_rounded,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    LocationDetailScreen(location: loc)),
+                          ),
+                        );
+                      },
+                      childCount: searchLocations.length,
+                    ),
+                  ),
+                ],
+              ],
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            ],
+
+            // ── Normal Discover View (hidden while searching) ──
+            if (!isSearching) ...[
+              SliverToBoxAdapter(
+                child: _SectionHeader(
+                  title: 'Top Cities',
+                  onMore: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PopularPlacesScreen(
+                        title: 'Top Cities',
+                        items: _allCities
+                            .map((c) => PlaceItem(
+                          id: c['id'],
+                          name: c['city_name'] ?? '',
+                          subtitle: c['states']?['state_name']
+                              ?.toString() ??
+                              '',
+                          imageUrl:
+                          c['city_pic']?.toString() ?? '',
+                          rawData: c,
+                        ))
+                            .toList(),
+                        onTap: (item) {
+                          if (item.rawData != null) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => CityDetailScreen(
+                                      city: item.rawData!)),
+                            );
+                          }
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: _HorizontalCityList(
-                cities: topCities,
-                showState: true,
-                onTap: (city) => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => CityDetailScreen(city: city)),
+              SliverToBoxAdapter(
+                child: _HorizontalCityList(
+                  cities: topCities,
+                  showState: true,
+                  onTap: (city) => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => CityDetailScreen(city: city)),
+                  ),
                 ),
               ),
-            ),
 
-            const SliverToBoxAdapter(child: _SectionDivider()),
+              const SliverToBoxAdapter(child: _SectionDivider()),
 
-            SliverToBoxAdapter(
-              child: _SectionHeader(
-                title: 'Traveler Picks',
-                onMore: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => PopularPlacesScreen(
-                      title: 'Traveler Picks',
-                      items: _filteredLocations
-                          .map((loc) => PlaceItem(
-                        id: loc['id'],
-                        name: loc['location_name'] ?? '',
-                        subtitle: loc['cities']?['city_name']
-                            ?.toString() ??
-                            '',
-                        imageUrl:
-                        loc['location_pic']?.toString() ??
-                            '',
-                        rawData: loc,
-                      ))
-                          .toList(),
-                      onTap: (item) {
-                        if (item.rawData != null) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => LocationDetailScreen(
-                                    location: item.rawData!)),
-                          );
-                        }
-                      },
+              SliverToBoxAdapter(
+                child: _SectionHeader(
+                  title: 'Traveler Picks',
+                  onMore: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PopularPlacesScreen(
+                        title: 'Traveler Picks',
+                        items: _filteredLocations
+                            .map((loc) => PlaceItem(
+                          id: loc['id'],
+                          name: loc['location_name'] ?? '',
+                          subtitle: loc['cities']?['city_name']
+                              ?.toString() ??
+                              '',
+                          imageUrl:
+                          loc['location_pic']?.toString() ??
+                              '',
+                          rawData: loc,
+                        ))
+                            .toList(),
+                        onTap: (item) {
+                          if (item.rawData != null) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => LocationDetailScreen(
+                                      location: item.rawData!)),
+                            );
+                          }
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: _HorizontalLocationList(
-                locations: travelerPicks,
-                onTap: (loc) => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) =>
-                          LocationDetailScreen(location: loc)),
+              SliverToBoxAdapter(
+                child: _HorizontalLocationList(
+                  locations: travelerPicks,
+                  onTap: (loc) => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            LocationDetailScreen(location: loc)),
+                  ),
                 ),
               ),
-            ),
 
-            const SliverToBoxAdapter(child: _SectionDivider()),
+              const SliverToBoxAdapter(child: _SectionDivider()),
 
-            SliverToBoxAdapter(
-              child: _SectionHeader(
-                title: 'Trips For You',
-                onMore: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => PopularPlacesScreen(
-                      title: 'Trips For You',
-                      items: _filteredTrips
-                          .map((t) => PlaceItem(
-                        id: t['id'],
-                        name: t['title'] ?? '',
-                        subtitle: t['user']?['username']
-                            ?.toString() !=
-                            null
-                            ? '@${t['user']['username']}'
-                            : '',
-                        imageUrl: '',
-                        rawData: t,
-                      ))
-                          .toList(),
-                      onTap: (item) {
-                        if (item.rawData != null) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => PublicTripDetailScreen(
-                                    trip: item.rawData!)),
-                          );
-                        }
-                      },
+              SliverToBoxAdapter(
+                child: _SectionHeader(
+                  title: 'Trips For You',
+                  onMore: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PopularPlacesScreen(
+                        title: 'Trips For You',
+                        items: _filteredTrips
+                            .map((t) => PlaceItem(
+                          id: t['id'],
+                          name: t['title'] ?? '',
+                          subtitle: t['user']?['username']
+                              ?.toString() !=
+                              null
+                              ? '@${t['user']['username']}'
+                              : '',
+                          imageUrl: '',
+                          rawData: t,
+                        ))
+                            .toList(),
+                        onTap: (item) {
+                          if (item.rawData != null) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => PublicTripDetailScreen(
+                                      trip: item.rawData!)),
+                            );
+                          }
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: _HorizontalTripList(
-                trips: tripsForYou,
-                onTap: (trip) => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) =>
-                          PublicTripDetailScreen(trip: trip)),
+              SliverToBoxAdapter(
+                child: _HorizontalTripList(
+                  trips: tripsForYou,
+                  onTap: (trip) => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            PublicTripDetailScreen(trip: trip)),
+                  ),
                 ),
               ),
-            ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            ],
           ],
         ),
       ),
@@ -462,9 +611,6 @@ class _FilterSheetState extends State<_FilterSheet> {
   late List<String> _interests;
   String _tab = 'All';
 
-  final TextEditingController _filterSearch = TextEditingController();
-  String _filterQuery = '';
-
   @override
   void initState() {
     super.initState();
@@ -472,15 +618,6 @@ class _FilterSheetState extends State<_FilterSheet> {
     _budgetMin = widget.initialBudgetMin;
     _budgetMax = widget.initialBudgetMax;
     _interests = List.from(widget.initialInterests);
-    _filterSearch.addListener(() {
-      setState(() => _filterQuery = _filterSearch.text.toLowerCase());
-    });
-  }
-
-  @override
-  void dispose() {
-    _filterSearch.dispose();
-    super.dispose();
   }
 
   double _parsePrice(dynamic val) =>
@@ -492,8 +629,6 @@ class _FilterSheetState extends State<_FilterSheet> {
       _budgetMin = 0;
       _budgetMax = widget.maxPriceRange;
       _interests = [];
-      _filterSearch.clear();
-      _filterQuery = '';
       _tab = 'All';
     });
   }
@@ -512,26 +647,18 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   List<Map<String, dynamic>> get _previewLocations {
     return widget.allLocations.where((loc) {
-      final nameMatch = loc['location_name']
-          .toString()
-          .toLowerCase()
-          .contains(_filterQuery);
       final interestMatch = _interests.isEmpty ||
           (loc['location_tags'] as List? ?? [])
               .any((t) => _interests.contains(t['interests']?['name']));
       final price = _parsePrice(loc['price_range']);
       final budgetMatch =
           price == 0 || (price >= _budgetMin && price <= _budgetMax);
-      return nameMatch && interestMatch && budgetMatch;
+      return interestMatch && budgetMatch;
     }).toList();
   }
 
   List<Map<String, dynamic>> get _previewTrips {
-    var list = widget.allTrips.where((t) {
-      final nameMatch =
-          t['title']?.toString().toLowerCase().contains(_filterQuery) ?? true;
-      return nameMatch;
-    }).toList();
+    var list = List<Map<String, dynamic>>.from(widget.allTrips);
 
     if (_sort == 'A-Z') {
       list.sort((a, b) => (a['title'] ?? '')
@@ -548,13 +675,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     return list;
   }
 
-  List<Map<String, dynamic>> get _visibleInterests {
-    if (_filterQuery.isEmpty) return widget.availableInterests;
-    return widget.availableInterests
-        .where((i) =>
-        i['name'].toString().toLowerCase().contains(_filterQuery))
-        .toList();
-  }
+  List<Map<String, dynamic>> get _visibleInterests => widget.availableInterests;
 
   @override
   Widget build(BuildContext context) {
@@ -595,36 +716,6 @@ class _FilterSheetState extends State<_FilterSheet> {
                           fontWeight: FontWeight.w500)),
                 ),
               ],
-            ),
-          ),
-
-          Padding(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            child: TextField(
-              controller: _filterSearch,
-              decoration: InputDecoration(
-                prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
-                hintText: 'Search locations, interests...',
-                hintStyle:
-                TextStyle(color: Colors.grey[400], fontSize: 14),
-                filled: true,
-                fillColor: Colors.grey[100],
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none),
-                suffixIcon: _filterQuery.isNotEmpty
-                    ? IconButton(
-                  icon: const Icon(Icons.close,
-                      size: 18, color: Colors.grey),
-                  onPressed: () {
-                    _filterSearch.clear();
-                    setState(() => _filterQuery = '');
-                  },
-                )
-                    : null,
-              ),
             ),
           ),
 
@@ -1062,14 +1153,14 @@ class _TripPreviewTile extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 11, color: Color(0xFF1a4d8c))),
                   const SizedBox(width: 8),
-                  const Icon(Icons.favorite,
-                      size: 11, color: Colors.redAccent),
-                  const SizedBox(width: 3),
-                  Text('$likes',
-                      style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.redAccent,
-                          fontWeight: FontWeight.w600)),
+                  // const Icon(Icons.favorite,
+                  //     size: 11, color: Colors.redAccent),
+                  // const SizedBox(width: 3),
+                  // Text('$likes',
+                  //     style: const TextStyle(
+                  //         fontSize: 11,
+                  //         color: Colors.redAccent,
+                  //         fontWeight: FontWeight.w600)),
                 ],
               ),
             ],
@@ -1594,17 +1685,17 @@ class _HorizontalTripList extends StatelessWidget {
                           label: 'Pax $pax',
                         ),
                         const Spacer(),
-                        const Icon(Icons.favorite,
-                            size: 12, color: Colors.redAccent),
-                        const SizedBox(width: 3),
-                        Text(
-                          '$likes',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.redAccent,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        // const Icon(Icons.favorite,
+                        //     size: 12, color: Colors.redAccent),
+                        // const SizedBox(width: 3),
+                        // Text(
+                        //   '$likes',
+                        //   style: const TextStyle(
+                        //     fontSize: 11,
+                        //     color: Colors.redAccent,
+                        //     fontWeight: FontWeight.w600,
+                        //   ),
+                        // ),
                       ],
                     ),
                   ],
@@ -1642,4 +1733,128 @@ class _TripStat extends StatelessWidget {
       ],
     );
   }
+}
+// ── Search Result Tile ───────────────────────────────────────────────────────
+class _SearchResultTile extends StatelessWidget {
+  final String name;
+  final String subtitle;
+  final String imageUrl;
+  final String? badge;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _SearchResultTile({
+    required this.name,
+    required this.subtitle,
+    required this.imageUrl,
+    required this.icon,
+    required this.onTap,
+    this.badge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: imageUrl.isNotEmpty
+                  ? Image.network(
+                imageUrl,
+                width: 62,
+                height: 62,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _placeholder(),
+              )
+                  : _placeholder(),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Icon(Icons.location_on,
+                            size: 12, color: Colors.grey[400]),
+                        const SizedBox(width: 3),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey[500]),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badge == 'Free'
+                      ? Colors.green.shade50
+                      : const Color(0xFFE8F0FA),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  badge!,
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: badge == 'Free'
+                          ? Colors.green.shade700
+                          : const Color(0xff1a4d8c)),
+                ),
+              ),
+            ],
+            const SizedBox(width: 6),
+            const Icon(Icons.arrow_forward_ios,
+                size: 13, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholder() => Container(
+    width: 62,
+    height: 62,
+    decoration: BoxDecoration(
+      color: Colors.grey[100],
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, color: Colors.grey[400], size: 24),
+  );
 }
