@@ -104,9 +104,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Middle Section (Top Picks / Places to Visit)
                   _buildMiddleSection(context, isUpcoming || isOngoing),
 
-
-                  // Recommendation Cards
-                  _buildRecommendationCards(context, isUpcoming || isOngoing, excludeStateId: currentTrip?['state']),
                   // 4. Recommendation Cards
                   _locationsLoading
                       ? const SizedBox(
