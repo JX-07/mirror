@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:kakitravel/core/services/trip_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class LocationDetailScreen extends StatelessWidget {
+class LocationDetailScreen extends StatefulWidget {
   final Map<String, dynamic> location;
-
   const LocationDetailScreen({super.key, required this.location});
+
+  @override
+  State<LocationDetailScreen> createState() => _LocationDetailScreenState();
+}
+
+class _LocationDetailScreenState extends State<LocationDetailScreen> {
+  bool _isAdding = false;
 
   String _formatTime(dynamic timeString) {
     if (timeString == null || timeString.toString().isEmpty) return 'N/A';
@@ -29,22 +37,47 @@ class LocationDetailScreen extends StatelessWidget {
     return 'RM ${double.tryParse(price.toString())?.toStringAsFixed(0) ?? price}';
   }
 
+  Future<void> _showAddtoTripSheet() async {
+    setState(() => _isAdding = true);
+    final trips = await TripService.fetchManageableTrips();
+    setState(() => _isAdding = false);
+
+    if (mounted) {
+      if (trips.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No manageable trips found. Build one first!')),
+        );
+        return;
+      }
+
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (ctx) => _TripSelectSheet(
+          trips: trips,
+          locationId: widget.location['id'],
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final name = location['location_name'] ?? 'Unknown Location';
+    final name = widget.location['location_name'] ?? 'Unknown Location';
     final cityName =
-        location['cities']?['city_name']?.toString() ?? 'No City';
+        widget.location['cities']?['city_name']?.toString() ?? 'No City';
     final description =
-        location['description'] ?? 'No description available.';
-    final imageUrl = location['location_pic']?.toString() ?? '';
-    final address = location['address']?.toString() ?? '';
-    final openTime = location['open_time'];
-    final closedTime = location['closed_time'];
-    final priceRange = location['price_range'];
+        widget.location['description'] ?? 'No description available.';
+    final imageUrl = widget.location['location_pic']?.toString() ?? '';
+    final address = widget.location['address']?.toString() ?? '';
+    final openTime = widget.location['open_time'];
+    final closedTime = widget.location['closed_time'];
+    final priceRange = widget.location['price_range'];
     final priceLabel = _formatPrice(priceRange);
 
     final List<Map<String, dynamic>> tagDetails =
-    (location['location_tags'] as List? ?? [])
+    (widget.location['location_tags'] as List? ?? [])
         .map<Map<String, dynamic>>((entry) => {
       'name': entry['interests']?['name']?.toString() ?? '',
       'image': entry['interests']?['image']?.toString() ?? '',
@@ -73,19 +106,6 @@ class LocationDetailScreen extends StatelessWidget {
                 ),
               ),
             ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: CircleAvatar(
-                  backgroundColor: Colors.white,
-                  child: IconButton(
-                    icon: const Icon(Icons.share_outlined,
-                        size: 18, color: Color(0xFF1a4d8c)),
-                    onPressed: () {},
-                  ),
-                ),
-              ),
-            ],
             flexibleSpace: FlexibleSpaceBar(
               background: imageUrl.isNotEmpty
                   ? Image.network(imageUrl,
@@ -212,13 +232,15 @@ class LocationDetailScreen extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // Plan a Trip button
+                  // Add to Trip button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.map_outlined, size: 18),
-                      label: const Text('Plan a Trip',
+                      onPressed: _isAdding ? null : _showAddtoTripSheet,
+                      icon: _isAdding
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Add to Trip',
                           style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600)),
@@ -254,6 +276,102 @@ class LocationDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TripSelectSheet extends StatefulWidget {
+  final List<Map<String, dynamic>> trips;
+  final int locationId;
+
+  const _TripSelectSheet({required this.trips, required this.locationId});
+
+  @override
+  State<_TripSelectSheet> createState() => _TripSelectSheetState();
+}
+
+class _TripSelectSheetState extends State<_TripSelectSheet> {
+  bool _isSaving = false;
+
+  Future<void> _addToTrip(Map<String, dynamic> trip) async {
+    setState(() => _isSaving = true);
+    try {
+      final tripId = trip['id'];
+      
+      // 1. Get days for this trip
+      final days = await Supabase.instance.client
+          .from('trip_day')
+          .select('id, date')
+          .eq('trip', tripId)
+          .order('date', ascending: true);
+      
+      if (days.isEmpty) throw 'This trip has no days defined.';
+
+      // Adding to Day 1 by default, or could let them pick
+      final dayId = days.first['id'];
+
+      // 2. Get current max order
+      final currentPlaces = await TripService.getPlaces(tripId, 1);
+      final nextOrder = currentPlaces.isEmpty ? 1 : currentPlaces.length + 1;
+
+      // 3. Add place
+      await TripService.addPlace(
+        dayId: dayId,
+        locationId: widget.locationId,
+        order: nextOrder,
+      );
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Added to ${trip['title']}!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select a Trip', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 16),
+          if (_isSaving)
+            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+          else
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.4),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.trips.length,
+                itemBuilder: (context, index) {
+                  final item = widget.trips[index];
+                  final trip = item['trip'];
+                  return ListTile(
+                    leading: const Icon(Icons.trip_origin_rounded, color: Color(0xFF1a4d8c)),
+                    title: Text(trip['title'] ?? 'Untitled'),
+                    subtitle: Text(trip['states']?['state_name'] ??''),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _addToTrip(trip),
+                  );
+                },
+              ),
+            ),
+          const SizedBox(height: 16),
         ],
       ),
     );

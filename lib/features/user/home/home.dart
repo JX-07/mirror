@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:kakitravel/core/services/trip_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:kakitravel/features/user/discover/discover.dart';
 import 'package:kakitravel/features/user/discover/location_detail.dart';
 import 'package:go_router/go_router.dart';
 
@@ -103,7 +104,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Middle Section (Top Picks / Places to Visit)
                   _buildMiddleSection(context, isUpcoming || isOngoing),
 
-                 // Recommendation Cards
+
+                  // Recommendation Cards
+                  _buildRecommendationCards(context, isUpcoming || isOngoing, excludeStateId: currentTrip?['state']),
+                  // 4. Recommendation Cards
                   _locationsLoading
                       ? const SizedBox(
                     height: 210,
@@ -198,7 +202,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
               ),
               ElevatedButton.icon(
-                onPressed: () {},
+                onPressed: () {
+                  context.push('/new_trip');
+                },
                 icon: Icon(Icons.edit_square, color: Theme.of(context).colorScheme.secondary),
                 label: Text(
                   "Start Planning",
@@ -557,6 +563,154 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildRecommendationCards(BuildContext context, bool isUpcoming, {int? excludeStateId}) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: isUpcoming 
+        ? TripService.fetchFamousLocations(excludeStateId: excludeStateId) 
+        : TripService.fetchTopPicks(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
+        }
+
+        if (snapshot.hasError) {
+          return SizedBox(height: 100, child: Center(child: Text("Error loading places: ${snapshot.error}")));
+        }
+
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) {
+          return const SizedBox(height: 100, child: Center(child: Text("No recommended places found.")));
+        }
+
+
+        return SizedBox(
+          height: isUpcoming ? 220 : 340,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: items.length > 6 ? 6 : items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+
+              if (isUpcoming) {
+                // Using dynamic data for the location card with city join
+                final cityName = item['cities'] != null ? item['cities']['city_name'] : 'City';
+                return _buildPlaceCard(
+                  title: item['location_name'] ?? 'Location',
+                  location: cityName,
+                  imageUrl: item['location_pic'] ?? "https://images.unsplash.com/photo-1590487373397-bb25039366fb",
+                );
+              } else {
+
+                final username = item['user'] != null ? item['user']['username'] : 'unknown';
+                final stateData = item['states'];
+                final stateName = stateData != null ? stateData['state_name'] : 'Unknown';
+                final statePic = stateData != null ? stateData['state_pic'] : null;
+
+                return _buildTripCard(
+                  context,
+                  title: item['title'] ?? 'Error: Title Not Found',
+                  location: stateName,
+                  user: "@$username",
+                  people: (item['pax'] ?? 0).toString(),
+                  days: "${item['days'] ?? 0} Days",
+                  imageUrl: statePic,
+                );
+              }
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPlaceCard({required String title, required String location, required String imageUrl}) {
+    return Container(
+      width: 180,
+      margin: const EdgeInsets.only(right: 16),
+      child: GestureDetector(
+
+        onTap: () {
+          context.go('/explore');
+        },
+
+        child: Card(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Stack(
+                children: [
+                  Image.network(
+                    imageUrl,
+                    height: 140,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      height: 140,
+                      width: double.infinity,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: [
+                            Icon(Icons.image_not_supported_outlined, color: Theme.of(context).colorScheme.outline),
+                            Text("Image Unavailable", style: TextStyle(color: Theme.of(context).colorScheme.outline, fontSize: 10)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(10)),
+                      child: Row(
+                        spacing: 10,
+                        children: [
+                          Icon(Icons.location_on, size: 12, color: Theme.of(context).colorScheme.error),
+                          Text(
+                            location,
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            shadows: [
+                              Shadow(offset: const Offset(0, 1), blurRadius: 1, color: Colors.black.withValues(alpha: 0.05)),
+                            ],
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildLocationCards(
       BuildContext context, List<Map<String, dynamic>> locations) {
@@ -594,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 155,
               margin: const EdgeInsets.only(right: 12, bottom: 4),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.grey.shade200),
                 boxShadow: [
@@ -645,7 +799,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   city.length > 8
                                       ? '${city.substring(0, 7)}...'
                                       : city,
-                                  style: Theme.of(context).textTheme.titleSmall,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ],
                             ),
@@ -660,17 +817,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                 horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: price == 0
-                                  ? Theme.of(context).colorScheme.secondary
-                                  : Theme.of(context).colorScheme.primary,
+                                  ? Colors.green.shade600
+                                  : const Color(0xff1a4d8c),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               priceLabel,
-                              style: TextStyle(
-                                  color: Theme.of(context).colorScheme.onPrimary
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ), ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -681,7 +841,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
                 ],
@@ -924,14 +1088,8 @@ class _HomeScreenState extends State<HomeScreen> {
       margin: const EdgeInsets.only(right: 16),
       child: GestureDetector(
 
-        // PLEASE REPLACE ME WITH TRIP DISCOVERY (TRIPS FOR YOU)
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => Placeholder(),
-            ),
-          );
+          context.go('/explore');
         },
         child: Card(
           elevation: 4,

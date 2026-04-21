@@ -6,7 +6,8 @@ import 'package:kakitravel/core/services/auth_service.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
 
 class NewTrip extends StatefulWidget {
-  const NewTrip({super.key});
+  final int? stateId;
+  const NewTrip({super.key, this.stateId});
 
   @override
   State<NewTrip> createState() => _NewTripState();
@@ -26,7 +27,17 @@ class _NewTripState extends State<NewTrip> {
   @override
   void initState() {
     super.initState();
-    _fetchStates();
+    _fetchStates().then((_) {
+      if (widget.stateId != null) {
+        final state = _states.firstWhere((s) => s['id'] == widget.stateId, orElse: () => {});
+        if (state.isNotEmpty) {
+          setState(() {
+            _selectedStateId = state['id'];
+            _stateCtrl.text = state['state_name'];
+          });
+        }
+      }
+    });
   }
 
   Future<void> _fetchStates() async {

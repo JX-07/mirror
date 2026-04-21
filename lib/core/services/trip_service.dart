@@ -68,6 +68,25 @@ class TripService {
       }
     }
 
+    /// Fetches all trips where the user is an 'Owner' or 'Editor'.
+    static Future<List<Map<String, dynamic>>> fetchManageableTrips() async {
+      try {
+        final userId = AuthService.currentUserId;
+        if (userId == null) return [];
+
+        final response = await _client
+            .from('trip_members')
+            .select('access, trip(*, states:state(state_name))')
+            .filter('access', 'in', '("Owner","Editor")')
+            .eq('user', userId);
+
+        return List<Map<String, dynamic>>.from(response);
+      } catch (e) {
+        debugPrint("Error fetching manageable trips: $e");
+        return [];
+      }
+    }
+
     /// Fetches bookings (attachments) for a specific trip.
     /// Path: trip -> trip_day -> trip_place -> attachment
     static Future<List<Map<String, dynamic>>> fetchTripBookings(int tripId) async {

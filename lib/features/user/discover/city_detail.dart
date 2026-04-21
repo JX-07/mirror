@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakitravel/features/user/discover/popular_place.dart';
 import 'package:kakitravel/features/user/discover/location_detail.dart';
 import 'package:kakitravel/features/user/discover/public_trip_detail.dart';
+import 'package:kakitravel/features/user/trips/new_trip.dart';
 
 class CityDetailScreen extends StatefulWidget {
   final Map<String, dynamic> city;
@@ -220,7 +221,14 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () {},
+                      onPressed: () {
+                        final stateId = widget.city['states']?['id'] as int?;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => NewTrip(stateId: stateId)),
+                        );
+                      },
                       icon: const Icon(Icons.map_outlined, size: 18),
                       label: const Text('Plan a Trip',
                           style: TextStyle(
