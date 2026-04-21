@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakitravel/features/user/discover/popular_place.dart';
 import 'package:kakitravel/features/user/discover/location_detail.dart';
+import 'package:kakitravel/features/user/discover/public_trip_detail.dart';
 
 class CityDetailScreen extends StatefulWidget {
   final Map<String, dynamic> city;
@@ -14,6 +15,7 @@ class CityDetailScreen extends StatefulWidget {
 class _CityDetailScreenState extends State<CityDetailScreen> {
   List<Map<String, dynamic>> _popularLocations = [];
   List<Map<String, dynamic>> _otherCities = [];
+  List<Map<String, dynamic>> _relatedTrips = [];
   bool _isLoading = true;
 
   @override
@@ -25,22 +27,95 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
   Future<void> _fetchRelatedData() async {
     try {
       final cityId = widget.city['id'];
+      debugPrint("=== Fetching data for city id: $cityId ===");
 
-      final locs = await Supabase.instance.client
-          .from('locations')
-          .select(
-          'id, location_name, description, location_pic, cities(id, city_name), location_tags(interests(id, name, image))')
-          .eq('City', cityId);
+      // ── 1. Resolve state ID ────────────────────────────
+      int? stateId;
+      final stateRaw = widget.city['states'];
+      if (stateRaw is Map && stateRaw['id'] != null) {
+        stateId = stateRaw['id'] as int?;
+      } else {
+        try {
+          final cityRow = await Supabase.instance.client
+              .from('cities')
+              .select('id, states(id, state_name)')
+              .eq('id', cityId)
+              .single();
+          stateId = cityRow['states']?['id'] as int?;
+          debugPrint("Resolved stateId: $stateId");
+        } catch (e) {
+          debugPrint("State resolve error: $e");
+        }
+      }
 
-      final cities = await Supabase.instance.client
-          .from('cities')
-          .select('id, city_name, city_pic, states(state_name)')
-          .neq('id', cityId)
-          .limit(6);
+      // ── 2. Popular locations ───────────────────────────
+      // IMPORTANT: Check your exact column name in Supabase
+      // Your locations table has 'City' (capital C) as int8 FK
+      List<Map<String, dynamic>> locs = [];
+      try {
+        final locsRaw = await Supabase.instance.client
+            .from('locations')
+            .select(
+            'id, location_name, description, location_pic, price_range, address, open_time, closed_time, cities(id, city_name), location_tags(interests(id, name, image))')
+            .eq('City', cityId); // ← capital C matches your DB column
+        locs = List<Map<String, dynamic>>.from(locsRaw);
+        debugPrint("Found ${locs.length} locations for city $cityId");
+      } catch (e) {
+        debugPrint("Locations fetch error: $e");
+        // Try lowercase if capital fails
+        try {
+          final locsRaw = await Supabase.instance.client
+              .from('locations')
+              .select(
+              'id, location_name, description, location_pic, price_range, address, open_time, closed_time, cities(id, city_name), location_tags(interests(id, name, image))')
+              .eq('city', cityId);
+          locs = List<Map<String, dynamic>>.from(locsRaw);
+          debugPrint("Found ${locs.length} locations (lowercase city)");
+        } catch (e2) {
+          debugPrint("Locations fetch error (lowercase): $e2");
+        }
+      }
+
+      // ── 3. Other cities ────────────────────────────────
+      List<Map<String, dynamic>> cities = [];
+      try {
+        final citiesRaw = await Supabase.instance.client
+            .from('cities')
+            .select('id, city_name, city_pic, states(state_name)')
+            .neq('id', cityId)
+            .limit(6);
+        cities = List<Map<String, dynamic>>.from(citiesRaw);
+        debugPrint("Found ${cities.length} other cities");
+      } catch (e) {
+        debugPrint("Cities fetch error: $e");
+      }
+
+      // ── 4. Related public trips ────────────────────────
+      // ── 4. Related public trips (ALL public trips for this state) ──
+      List<Map<String, dynamic>> trips = [];
+      if (stateId != null) {
+        try {
+          final tripsRaw = await Supabase.instance.client
+              .from('trip')
+              .select(
+              'id, title, trip_date, days, pax, likes, state, is_public, '
+                  'user(id, username), '
+                  'states(state_name, state_pic)')
+              .eq('is_public', true)
+              .eq('state', stateId)
+              .order('likes', ascending: false);
+          // No .limit() → returns ALL public trips for this state
+          trips = List<Map<String, dynamic>>.from(tripsRaw);
+          debugPrint("Found ${trips.length} related trips");
+        } catch (e) {
+          debugPrint("Trips fetch error: $e");
+        }
+      }
 
       setState(() {
-        _popularLocations = List<Map<String, dynamic>>.from(locs);
-        _otherCities = List<Map<String, dynamic>>.from(cities);
+        _popularLocations = locs;
+        _otherCities = cities;
+        _relatedTrips = trips;
         _isLoading = false;
       });
     } catch (e) {
@@ -368,18 +443,37 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
                     // ── Related Trips ───────────────────
                     _SubHeader(title: 'Related Trips'),
                     const SizedBox(height: 12),
-                    Container(
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
+                    if (_relatedTrips.isEmpty)
+                      Container(
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: const Center(
+                          child: Text('No public trips for this state yet.',
+                              style: TextStyle(color: Colors.grey)),
+                        ),
+                      )
+                    else
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _relatedTrips.length,
+                        itemBuilder: (context, i) {
+                          return _RelatedTripTile(
+                            trip: _relatedTrips[i],
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PublicTripDetailScreen(
+                                    trip: _relatedTrips[i]),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                      child: const Center(
-                        child: Text('No trips yet.',
-                            style: TextStyle(color: Colors.grey)),
-                      ),
-                    ),
                   ],
 
                   const SizedBox(height: 40),
@@ -396,6 +490,186 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
     final tags = loc['location_tags'] as List? ?? [];
     if (tags.isEmpty) return '';
     return tags.first['interests']?['name']?.toString() ?? '';
+  }
+}
+
+// ─── Related Trip Tile ──────────────────────────────────────────────────────
+class _RelatedTripTile extends StatelessWidget {
+  final Map<String, dynamic> trip;
+  final VoidCallback onTap;
+  const _RelatedTripTile({required this.trip, required this.onTap});
+
+  /// Use the first trip_gallery image as thumbnail
+  String _thumbnail() {
+    // Use state pic since trip_gallery has no direct FK to trip
+    final statePic = trip['states']?['state_pic']?.toString() ?? '';
+    if (statePic.isNotEmpty) return statePic;
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = trip['title']?.toString() ?? 'Untitled';
+    final username = trip['user']?['username']?.toString() ?? '';
+    final stateName = trip['states']?['state_name']?.toString() ?? '';
+    final days = trip['days']?.toString() ?? '?';
+    final pax = trip['pax'] ?? 0;
+    final likes = trip['likes'] ?? 0;
+    final thumb = _thumbnail();
+
+    // e.g. pax = 2 → show "1-2", pax = 1 → show "1"
+    final paxLabel = pax <= 1 ? '$pax' : '1-$pax';
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // ── Thumbnail ──────────────────────────────────
+            ClipRRect(
+              borderRadius:
+              const BorderRadius.horizontal(left: Radius.circular(16)),
+              child: thumb.isNotEmpty
+                  ? Image.network(
+                thumb,
+                width: 90,
+                height: 100,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _thumbPlaceholder(),
+              )
+                  : _thumbPlaceholder(),
+            ),
+
+            // ── Content ────────────────────────────────────
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Title + arrow
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black87),
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_ios,
+                            size: 13, color: Colors.grey),
+                      ],
+                    ),
+
+                    // Username
+                    if (username.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text('@$username',
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey[500])),
+                    ],
+
+                    const SizedBox(height: 6),
+
+                    // State chip (e.g. Georgetown, Penang)
+                    if (stateName.isNotEmpty)
+                      _Chip(
+                        icon: Icons.location_on,
+                        label: stateName,
+                        iconColor: Colors.redAccent,
+                      ),
+
+                    const SizedBox(height: 6),
+
+                    // Stats: days | pax | likes
+                    Row(
+                      children: [
+                        _Chip(
+                          icon: Icons.calendar_today_outlined,
+                          label: '$days Days',
+                          iconColor: Colors.grey,
+                        ),
+                        const SizedBox(width: 10),
+                        _Chip(
+                          icon: Icons.people_outline,
+                          label: paxLabel,
+                          iconColor: const Color(0xFF1a4d8c),
+                          textColor: const Color(0xFF1a4d8c),
+                        ),
+                        const Spacer(),
+                        // const Icon(Icons.favorite,
+                        //     size: 13, color: Colors.redAccent),
+                        // const SizedBox(width: 3),
+                        // Text('$likes',
+                        //     style: const TextStyle(
+                        //         fontSize: 12,
+                        //         color: Colors.redAccent,
+                        //         fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _thumbPlaceholder() => Container(
+    width: 90,
+    height: 100,
+    color: const Color(0xFFE8F0FA),
+    child: const Icon(Icons.map_outlined,
+        color: Color(0xFF1a4d8c), size: 28),
+  );
+}
+
+class _Chip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color iconColor;
+  final Color? textColor;
+  const _Chip(
+      {required this.icon,
+        required this.label,
+        required this.iconColor,
+        this.textColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: iconColor),
+        const SizedBox(width: 3),
+        Text(label,
+            style: TextStyle(
+                fontSize: 12,
+                color: textColor ?? Colors.grey[600],
+                fontWeight: FontWeight.w500)),
+      ],
+    );
   }
 }
 
