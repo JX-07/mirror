@@ -174,7 +174,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final searchLocations = isSearching ? _filteredLocations : <Map<String, dynamic>>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
       body: SafeArea(
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -192,14 +191,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           hintText: 'Search',
-                          hintStyle: TextStyle(
-                              color: Colors.grey[400], fontSize: 15),
+                          hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.6)),
                           prefixIcon: Icon(Icons.search,
-                              color: Colors.grey[400], size: 20),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.6), size: 20),
                           suffixIcon: isSearching
                               ? IconButton(
-                            icon: const Icon(Icons.close,
-                                size: 18, color: Colors.grey),
+                            icon: Icon(Icons.close,
+                                size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {});
@@ -207,7 +206,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           )
                               : null,
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: Theme.of(context).colorScheme.surface,
                           contentPadding:
                           const EdgeInsets.symmetric(vertical: 0),
                           border: OutlineInputBorder(
@@ -217,12 +216,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide:
-                            BorderSide(color: Colors.grey.shade200),
+                            BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                                color: Color(0xFF1a4d8c), width: 1.5),
+                            borderSide: BorderSide(
+                                color: Theme.of(context).colorScheme.primary, width: 1.5),
                           ),
                         ),
                       ),
@@ -235,14 +234,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         height: 46,
                         decoration: BoxDecoration(
                           color: hasActiveFilters
-                              ? const Color(0xff1a4d8c)
-                              : Colors.white,
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(14),
                           border:
-                          Border.all(color: Colors.grey.shade200),
+                          Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -253,8 +252,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           children: [
                             Icon(Icons.tune_rounded,
                                 color: hasActiveFilters
-                                    ? Colors.white
-                                    : Colors.grey[600],
+                                    ? Theme.of(context).colorScheme.onPrimary
+                                    : Theme.of(context).colorScheme.onSurfaceVariant,
                                 size: 20),
                             if (hasActiveFilters)
                               Positioned(
@@ -263,8 +262,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                 child: Container(
                                   width: 8,
                                   height: 8,
-                                  decoration: const BoxDecoration(
-                                      color: Colors.orange,
+                                  decoration: BoxDecoration(
+                                      color: Theme.of(context).colorScheme.secondary,
                                       shape: BoxShape.circle),
                                 ),
                               ),
@@ -284,9 +283,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
                   child: Text(
                     '${searchCities.length + searchLocations.length} result${(searchCities.length + searchLocations.length) == 1 ? '' : 's'} for "$query"',
-                    style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey[500],
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.outline,
                         fontWeight: FontWeight.w500),
                   ),
                 ),
@@ -300,17 +298,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       child: Column(
                         children: [
                           Icon(Icons.search_off_rounded,
-                              size: 48, color: Colors.grey[300]),
+                              size: 48, color: Theme.of(context).colorScheme.outlineVariant),
                           const SizedBox(height: 12),
                           Text('No results found',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey[400],
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.outline,
                                   fontWeight: FontWeight.w500)),
                           const SizedBox(height: 4),
                           Text('Try a different keyword',
-                              style: TextStyle(
-                                  fontSize: 13, color: Colors.grey[400])),
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(context).colorScheme.outline)),
                         ],
                       ),
                     ),
@@ -323,10 +320,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                       child: Text('Cities',
-                          style: TextStyle(
-                              fontSize: 12,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: Colors.grey[500],
+                              color: Theme.of(context).colorScheme.outline,
                               letterSpacing: 0.8)),
                     ),
                   ),
@@ -362,10 +358,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                       child: Text('Locations',
-                          style: TextStyle(
-                              fontSize: 12,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: Colors.grey[500],
+                              color: Theme.of(context).colorScheme.outline,
                               letterSpacing: 0.8)),
                     ),
                   ),
@@ -681,9 +676,9 @@ class _FilterSheetState extends State<_FilterSheet> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.90,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -694,7 +689,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: Theme.of(context).colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(2)),
             ),
           ),
@@ -705,14 +700,13 @@ class _FilterSheetState extends State<_FilterSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Filter',
-                    style: TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold)),
+                Text('Filter',
+                    style: Theme.of(context).textTheme.titleLarge),
                 TextButton(
                   onPressed: _reset,
-                  child: const Text('Reset',
-                      style: TextStyle(
-                          color: Color(0xff1a4d8c),
+                  child: Text('Reset',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w500)),
                 ),
               ],
@@ -732,21 +726,20 @@ class _FilterSheetState extends State<_FilterSheet> {
                     child: Column(
                       children: [
                         Text(tab,
-                            style: TextStyle(
-                              fontSize: 14,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: isActive
                                   ? FontWeight.bold
                                   : FontWeight.normal,
                               color: isActive
-                                  ? const Color(0xff1a4d8c)
-                                  : Colors.grey,
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.outline,
                             )),
                         const SizedBox(height: 4),
                         if (isActive)
                           Container(
                               height: 2,
                               width: 36,
-                              color: const Color(0xff1a4d8c)),
+                              color: Theme.of(context).colorScheme.primary),
                       ],
                     ),
                   ),
@@ -775,16 +768,16 @@ class _FilterSheetState extends State<_FilterSheet> {
               child: ElevatedButton(
                 onPressed: _apply,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xff1a4d8c),
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30)),
                   elevation: 0,
                 ),
-                child: const Text('Apply',
-                    style: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600)),
+                child: Text('Apply',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600, fontSize: 16)),
               ),
             ),
           ),
@@ -795,38 +788,35 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   Widget _buildAllTab() {
     return Column(
+      spacing: 24,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSortBy(),
-        const SizedBox(height: 24),
         _buildBudgetRange(),
-        const SizedBox(height: 24),
         _buildInterests(),
-        const SizedBox(height: 20),
-      ],
+        ],
     );
   }
 
   Widget _buildLocationsTab() {
     final locs = _previewLocations;
     return Column(
+      spacing: 24,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildBudgetRange(),
-        const SizedBox(height: 24),
         _buildInterests(),
-        const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Results',
-                style:
-                TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('Results',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold)),
             Text('${locs.length} locations',
-                style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.outline)),
           ],
         ),
-        const SizedBox(height: 12),
         if (locs.isEmpty)
           _emptyState('No locations match your filters.')
         else
@@ -840,8 +830,8 @@ class _FilterSheetState extends State<_FilterSheet> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text('+${locs.length - 5} more',
-                style: const TextStyle(
-                    color: Color(0xff1a4d8c), fontSize: 13)),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary)),
           ),
         const SizedBox(height: 20),
       ],
@@ -858,11 +848,12 @@ class _FilterSheetState extends State<_FilterSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Results',
-                style:
-                TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('Results',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold)),
             Text('${trips.length} trips',
-                style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.outline)),
           ],
         ),
         const SizedBox(height: 12),
@@ -880,8 +871,8 @@ class _FilterSheetState extends State<_FilterSheet> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text('+${trips.length - 5} more',
-                style: const TextStyle(
-                    color: Color(0xff1a4d8c), fontSize: 13)),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary)),
           ),
         const SizedBox(height: 20),
       ],
@@ -892,23 +883,24 @@ class _FilterSheetState extends State<_FilterSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Sort By',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        Text('Sort By',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
         Container(
           padding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: Colors.grey.shade300),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
             borderRadius: BorderRadius.circular(10),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: _sort,
               isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down,
-                  color: Color(0xff1a4d8c)),
+              icon: Icon(Icons.keyboard_arrow_down,
+                  color: Theme.of(context).colorScheme.primary),
               items: ['Relevance', 'A-Z', 'Z-A', 'Most Popular']
                   .map((s) =>
                   DropdownMenuItem(value: s, child: Text(s)))
@@ -929,23 +921,22 @@ class _FilterSheetState extends State<_FilterSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Budget Range',
-                style: TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('Budget Range',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold)),
             Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F0FA),
+                color: Theme.of(context).colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 _budgetMin == 0
                     ? 'Includes Free'
                     : 'RM ${_budgetMin.toInt()} – RM ${_budgetMax.toInt()}',
-                style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xff1a4d8c),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
                     fontWeight: FontWeight.w500),
               ),
             ),
@@ -954,7 +945,8 @@ class _FilterSheetState extends State<_FilterSheet> {
         const SizedBox(height: 4),
         Text(
           '0 = Free entry locations are always shown',
-          style: TextStyle(fontSize: 11, color: Colors.grey[400]),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.outline),
         ),
         RangeSlider(
           values: RangeValues(
@@ -964,8 +956,8 @@ class _FilterSheetState extends State<_FilterSheet> {
           min: 0,
           max: maxVal,
           divisions: maxVal > 0 ? maxVal.toInt().clamp(1, 200) : 10,
-          activeColor: const Color(0xff1a4d8c),
-          inactiveColor: Colors.grey[200],
+          activeColor: Theme.of(context).colorScheme.primary,
+          inactiveColor: Theme.of(context).colorScheme.surfaceVariant,
           onChanged: (vals) => setState(() {
             _budgetMin = vals.start;
             _budgetMax = vals.end;
@@ -989,12 +981,14 @@ class _FilterSheetState extends State<_FilterSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Interests',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        Text('Interests',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         visible.isEmpty
             ? Text('No interests match.',
-            style: TextStyle(color: Colors.grey[400]))
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline))
             : Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -1015,12 +1009,12 @@ class _FilterSheetState extends State<_FilterSheet> {
                     horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: isSel
-                      ? const Color(0xFFE8F0FA)
-                      : Colors.white,
+                      ? Theme.of(context).colorScheme.primaryContainer
+                      : Theme.of(context).colorScheme.surface,
                   border: Border.all(
                       color: isSel
-                          ? const Color(0xff1a4d8c)
-                          : Colors.grey.shade300),
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -1036,11 +1030,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                             const SizedBox.shrink()),
                       ),
                     Text(name,
-                        style: TextStyle(
-                            fontSize: 13,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: isSel
-                                ? const Color(0xff1a4d8c)
-                                : Colors.black87,
+                                ? Theme.of(context).colorScheme.onPrimaryContainer
+                                : Theme.of(context).colorScheme.onSurface,
                             fontWeight: isSel
                                 ? FontWeight.w600
                                 : FontWeight.normal)),
@@ -1063,7 +1056,8 @@ class _FilterSheetState extends State<_FilterSheet> {
     padding: const EdgeInsets.symmetric(vertical: 20),
     child: Center(
         child: Text(msg,
-            style: TextStyle(color: Colors.grey[400]))),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline))),
   );
 }
 
@@ -1088,12 +1082,12 @@ class _TripPreviewTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.04),
               blurRadius: 6,
               offset: const Offset(0, 2))
         ],
@@ -1104,11 +1098,11 @@ class _TripPreviewTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F0FA),
+              color: Theme.of(context).colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.map_outlined,
-                color: Color(0xFF1a4d8c), size: 20),
+            child: Icon(Icons.map_outlined,
+                color: Theme.of(context).colorScheme.primary, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1118,12 +1112,12 @@ class _TripPreviewTile extends StatelessWidget {
                 Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 13)),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600)),
                 if (username.isNotEmpty)
                   Text('@$username',
-                      style: TextStyle(
-                          fontSize: 11, color: Colors.grey[500])),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline)),
               ],
             ),
           ),
@@ -1135,32 +1129,24 @@ class _TripPreviewTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.calendar_today_outlined,
-                      size: 11, color: Colors.grey[500]),
+                      size: 11, color: Theme.of(context).colorScheme.outline),
                   const SizedBox(width: 3),
                   Text('$days days',
-                      style:
-                      TextStyle(fontSize: 11, color: Colors.grey[500])),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline)),
                 ],
               ),
               const SizedBox(height: 3),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.people_outline,
-                      size: 11, color: Color(0xFF1a4d8c)),
+                  Icon(Icons.people_outline,
+                      size: 11, color: Theme.of(context).colorScheme.primary),
                   const SizedBox(width: 3),
                   Text('Pax $pax',
-                      style: const TextStyle(
-                          fontSize: 11, color: Color(0xFF1a4d8c))),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary)),
                   const SizedBox(width: 8),
-                  // const Icon(Icons.favorite,
-                  //     size: 11, color: Colors.redAccent),
-                  // const SizedBox(width: 3),
-                  // Text('$likes',
-                  //     style: const TextStyle(
-                  //         fontSize: 11,
-                  //         color: Colors.redAccent,
-                  //         fontWeight: FontWeight.w600)),
                 ],
               ),
             ],
@@ -1190,12 +1176,12 @@ class _PreviewTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.04),
               blurRadius: 6,
               offset: const Offset(0, 2))
         ],
@@ -1220,12 +1206,12 @@ class _PreviewTile extends StatelessWidget {
                 Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 13)),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold)),
                 if (subtitle.isNotEmpty)
                   Text(subtitle,
-                      style: TextStyle(
-                          fontSize: 12, color: Colors.grey[500])),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline)),
               ],
             ),
           ),
@@ -1236,17 +1222,16 @@ class _PreviewTile extends StatelessWidget {
                   horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: badge == 'Free'
-                    ? Colors.green.shade50
-                    : const Color(0xFFE8F0FA),
+                    ? Theme.of(context).colorScheme.secondaryContainer.withOpacity(0.4)
+                    : Theme.of(context).colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(badge!,
-                  style: TextStyle(
-                      fontSize: 11,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: badge == 'Free'
-                          ? Colors.green.shade700
-                          : const Color(0xff1a4d8c))),
+                          ? Theme.of(context).colorScheme.secondary
+                          : Theme.of(context).colorScheme.primary)),
             ),
           ],
         ],
@@ -1257,10 +1242,9 @@ class _PreviewTile extends StatelessWidget {
   Widget _ph() => Container(
       width: 52,
       height: 52,
-      color: Colors.grey[200],
-      child: const Icon(Icons.image_not_supported,
-          color: Colors.grey, size: 18));
-}
+      child: Icon(Icons.image_not_supported, color: Colors.grey, size: 18),
+  );
+  }
 
 class _BudgetBox extends StatelessWidget {
   final String label;
@@ -1272,15 +1256,15 @@ class _BudgetBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
           borderRadius: BorderRadius.circular(10)),
       child: Row(children: [
         Text(label,
-            style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline)),
         const SizedBox(width: 8),
         Text('$value',
-            style: const TextStyle(
-                fontWeight: FontWeight.bold, fontSize: 14)),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold)),
       ]),
     );
   }
@@ -1299,21 +1283,18 @@ class _SectionHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title,
-              style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87)),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold)),
           GestureDetector(
             onTap: onMore,
-            child: Row(children: const [
+            child: Row(children: [
               Text('More',
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF1a4d8c),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w500)),
-              SizedBox(width: 2),
+              const SizedBox(width: 2),
               Icon(Icons.arrow_forward,
-                  size: 14, color: Color(0xFF1a4d8c)),
+                  size: 14, color: Theme.of(context).colorScheme.primary),
             ]),
           ),
         ],
@@ -1329,7 +1310,7 @@ class _SectionDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      child: Divider(color: Colors.grey.shade200, thickness: 1),
+      child: Divider(color: Theme.of(context).colorScheme.outlineVariant, thickness: 1),
     );
   }
 }
@@ -1348,10 +1329,11 @@ class _HorizontalCityList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (cities.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Text('No cities available.',
-            style: TextStyle(color: Colors.grey)),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline)),
       );
     }
     return SizedBox(
@@ -1372,12 +1354,11 @@ class _HorizontalCityList extends StatelessWidget {
               width: 155,
               margin: const EdgeInsets.only(right: 12, bottom: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.07),
+                    color: Theme.of(context).colorScheme.shadow.withOpacity(0.07),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -1395,8 +1376,8 @@ class _HorizontalCityList extends StatelessWidget {
                         height: 120,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) =>
-                            _placeholder(155, 120))
-                        : _placeholder(155, 120),
+                            _placeholder(context, 155, 120))
+                        : _placeholder(context, 155, 120),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
@@ -1406,16 +1387,14 @@ class _HorizontalCityList extends StatelessWidget {
                         Text(name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                                color: Colors.black87)),
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w600)),
                         if (showState && state.isNotEmpty)
                           Text(state,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 11, color: Colors.grey[500])),
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  color: Theme.of(context).colorScheme.outline)),
                       ],
                     ),
                   ),
@@ -1428,11 +1407,11 @@ class _HorizontalCityList extends StatelessWidget {
     );
   }
 
-  Widget _placeholder(double w, double h) => Container(
+  Widget _placeholder(BuildContext context, double w, double h) => Container(
       width: w,
       height: h,
-      color: Colors.grey[200],
-      child: const Icon(Icons.image_not_supported, color: Colors.grey));
+      color: Theme.of(context).colorScheme.surfaceVariant,
+      child: Icon(Icons.image_not_supported, color: Theme.of(context).colorScheme.outline));
 }
 
 class _HorizontalLocationList extends StatelessWidget {
@@ -1447,10 +1426,11 @@ class _HorizontalLocationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (locations.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Text('No locations available.',
-            style: TextStyle(color: Colors.grey)),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline)),
       );
     }
     return SizedBox(
@@ -1474,12 +1454,11 @@ class _HorizontalLocationList extends StatelessWidget {
               width: 155,
               margin: const EdgeInsets.only(right: 12, bottom: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.07),
+                    color: Theme.of(context).colorScheme.shadow.withOpacity(0.07),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -1499,8 +1478,8 @@ class _HorizontalLocationList extends StatelessWidget {
                             height: 115,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) =>
-                                _placeholder(155, 115))
-                            : _placeholder(155, 115),
+                                _placeholder(context, 155, 115))
+                            : _placeholder(context, 155, 115),
                         Positioned(
                           top: 8,
                           left: 8,
@@ -1508,19 +1487,19 @@ class _HorizontalLocationList extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.92),
+                                color: Theme.of(context).colorScheme.surface.withOpacity(0.92),
                                 borderRadius: BorderRadius.circular(20)),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.location_on,
-                                    size: 11, color: Colors.red),
+                                Icon(Icons.location_on,
+                                    size: 11, color: Theme.of(context).colorScheme.error),
                                 const SizedBox(width: 3),
                                 Text(
                                   city.length > 8
                                       ? '${city.substring(0, 7)}...'
                                       : city,
-                                  style: const TextStyle(
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600),
                                 ),
@@ -1536,13 +1515,13 @@ class _HorizontalLocationList extends StatelessWidget {
                                 horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: price == 0
-                                  ? Colors.green.shade600
-                                  : const Color(0xff1a4d8c),
+                                  ? Theme.of(context).colorScheme.secondary
+                                  : Theme.of(context).colorScheme.primary,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(priceLabel,
-                                style: const TextStyle(
-                                    color: Colors.white,
+                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSecondary,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold)),
                           ),
@@ -1555,10 +1534,8 @@ class _HorizontalLocationList extends StatelessWidget {
                     child: Text(name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: Colors.black87)),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -1569,11 +1546,11 @@ class _HorizontalLocationList extends StatelessWidget {
     );
   }
 
-  Widget _placeholder(double w, double h) => Container(
+  Widget _placeholder(BuildContext context, double w, double h) => Container(
       width: w,
       height: h,
-      color: Colors.grey[200],
-      child: const Icon(Icons.image_not_supported, color: Colors.grey));
+      color: Theme.of(context).colorScheme.surfaceVariant,
+      child: Icon(Icons.image_not_supported, color: Theme.of(context).colorScheme.outline));
 }
 
 class _HorizontalTripList extends StatelessWidget {
@@ -1588,10 +1565,11 @@ class _HorizontalTripList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (trips.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Text('No public trips available.',
-            style: TextStyle(color: Colors.grey)),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.outline)),
       );
     }
     return SizedBox(
@@ -1606,7 +1584,6 @@ class _HorizontalTripList extends StatelessWidget {
           final username = trip['user']?['username']?.toString() ?? '';
           final days = trip['days']?.toString() ?? '?';
           final pax = trip['pax']?.toString() ?? '?';
-          final likes = trip['likes'] ?? 0;
 
           return GestureDetector(
             onTap: () => onTap(trip),
@@ -1614,12 +1591,11 @@ class _HorizontalTripList extends StatelessWidget {
               width: 200,
               margin: const EdgeInsets.only(right: 12, bottom: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.07),
+                    color: Theme.of(context).colorScheme.shadow.withOpacity(0.07),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -1636,11 +1612,11 @@ class _HorizontalTripList extends StatelessWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F0FA),
+                            color: Theme.of(context).colorScheme.primaryContainer,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.map_outlined,
-                              color: Color(0xFF1a4d8c), size: 18),
+                          child: Icon(Icons.map_outlined,
+                              color: Theme.of(context).colorScheme.primary, size: 18),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -1651,18 +1627,15 @@ class _HorizontalTripList extends StatelessWidget {
                                 title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  color: Colors.black87,
                                 ),
                               ),
                               if (username.isNotEmpty)
                                 Text(
                                   '@$username',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey[500],
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.outline,
                                   ),
                                 ),
                             ],
@@ -1671,7 +1644,7 @@ class _HorizontalTripList extends StatelessWidget {
                       ],
                     ),
                     const Spacer(),
-                    const Divider(height: 1),
+                    Divider(color: Theme.of(context).colorScheme.outlineVariant, height: 1),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -1685,17 +1658,6 @@ class _HorizontalTripList extends StatelessWidget {
                           label: 'Pax $pax',
                         ),
                         const Spacer(),
-                        // const Icon(Icons.favorite,
-                        //     size: 12, color: Colors.redAccent),
-                        // const SizedBox(width: 3),
-                        // Text(
-                        //   '$likes',
-                        //   style: const TextStyle(
-                        //     fontSize: 11,
-                        //     color: Colors.redAccent,
-                        //     fontWeight: FontWeight.w600,
-                        //   ),
-                        // ),
                       ],
                     ),
                   ],
@@ -1718,15 +1680,13 @@ class _TripStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 12, color: const Color(0xFF1a4d8c)),
-        const SizedBox(width: 3),
+        Icon(icon, size: 12, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 11,
-            color: Color(0xFF1a4d8c),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -1734,7 +1694,7 @@ class _TripStat extends StatelessWidget {
     );
   }
 }
-// ── Search Result Tile ───────────────────────────────────────────────────────
+
 class _SearchResultTile extends StatelessWidget {
   final String name;
   final String subtitle;
@@ -1760,12 +1720,11 @@ class _SearchResultTile extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -1781,9 +1740,9 @@ class _SearchResultTile extends StatelessWidget {
                 width: 62,
                 height: 62,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _placeholder(),
+                errorBuilder: (_, __, ___) => _placeholder(context),
               )
-                  : _placeholder(),
+                  : _placeholder(context),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -1794,22 +1753,20 @@ class _SearchResultTile extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600),
                   ),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Row(
                       children: [
                         Icon(Icons.location_on,
-                            size: 12, color: Colors.grey[400]),
+                            size: 12, color: Theme.of(context).colorScheme.outline),
                         const SizedBox(width: 3),
                         Text(
                           subtitle,
-                          style: TextStyle(
-                              fontSize: 12, color: Colors.grey[500]),
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.outline),
                         ),
                       ],
                     ),
@@ -1824,37 +1781,37 @@ class _SearchResultTile extends StatelessWidget {
                 const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: badge == 'Free'
-                      ? Colors.green.shade50
-                      : const Color(0xFFE8F0FA),
+                      ? Theme.of(context).colorScheme.secondaryContainer.withOpacity(0.4)
+                      : Theme.of(context).colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   badge!,
-                  style: TextStyle(
-                      fontSize: 11,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: badge == 'Free'
-                          ? Colors.green.shade700
-                          : const Color(0xff1a4d8c)),
+                          ? Theme.of(context).colorScheme.secondary
+                          : Theme.of(context).colorScheme.primary),
                 ),
               ),
             ],
             const SizedBox(width: 6),
-            const Icon(Icons.arrow_forward_ios,
-                size: 13, color: Colors.grey),
+            Icon(Icons.arrow_forward_ios,
+                size: 13, color: Theme.of(context).colorScheme.outline),
           ],
         ),
       ),
     );
   }
 
-  Widget _placeholder() => Container(
+  Widget _placeholder(BuildContext context) => Container(
     width: 62,
     height: 62,
     decoration: BoxDecoration(
-      color: Colors.grey[100],
+      color: Theme.of(context).colorScheme.surfaceVariant,
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Icon(icon, color: Colors.grey[400], size: 24),
+    child: Icon(icon, color: Theme.of(context).colorScheme.outline, size: 24),
   );
 }
+
