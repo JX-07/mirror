@@ -7,6 +7,7 @@ import 'package:kakitravel/features/user/discover/discover.dart';
 import 'package:kakitravel/features/user/discover/location_detail.dart';
 
 import '../trips/tripmap.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,7 +18,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String spendingFilter = "Overall";
-
+  late Future<Map<String, dynamic>?> _currentTripFuture;
   List<Map<String, dynamic>> _homeLocations = [];
   bool _locationsLoading = true;
 
@@ -25,6 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _fetchHomeLocations();
+    _currentTripFuture = TripService.fetchCurrentTrip();
   }
 
   Future<void> _fetchHomeLocations() async {
@@ -48,8 +50,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>?>(
-      future: TripService.fetchCurrentTrip(),
+      future: _currentTripFuture,
       builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+
         final currentTrip = snapshot.data;
         bool isUpcoming = false;
         bool isOngoing = false;
@@ -78,31 +87,28 @@ class _HomeScreenState extends State<HomeScreen> {
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 16,
                 children: [
-                  // 1. Header Section
+                  // Header Section
                   _buildHeader(context, isUpcoming, isOngoing),
-                  
-                  const SizedBox(height: 16),
 
-                  // 2. Hero Section
+
+                  // Hero Section
                   isOngoing
                     ? _buildOngoingHero(context, currentTrip!)
                     : (isUpcoming 
                         ? _buildUpcomingHero(context, currentTrip!) 
                         : _buildDefaultHero(context)),
 
-                  const SizedBox(height: 32),
-
                   // Bookings Section (Only for Ongoing/Upcoming)
                   if (currentTrip != null) _buildBookingsSection(context, currentTrip['id'] as int),
 
-                  const SizedBox(height: 32),
-
-                  // 3. Middle Section: Top Picks or Places to Visit
+                  // Middle Section (Top Picks / Places to Visit)
                   _buildMiddleSection(context, isUpcoming || isOngoing),
 
-                  const SizedBox(height: 16),
 
+                  // Recommendation Cards
+                  _buildRecommendationCards(context, isUpcoming || isOngoing, excludeStateId: currentTrip?['state']),
                   // 4. Recommendation Cards
                   _locationsLoading
                       ? const SizedBox(
@@ -111,10 +117,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                       : _buildLocationCards(context, _homeLocations),
 
-                  // 5. Spendings Section (Only for Upcoming or Ongoing)
-                  if (isUpcoming || isOngoing) _buildSpendingsSection(context),
-
-                  const SizedBox(height: 32),
+                  // Spendings Section (Only for Upcoming or Ongoing)
+                  if (isUpcoming || isOngoing) _buildSpendingsSection(context, currentTrip!['id'] as int, isOngoing),
                 ],
               ),
             ),
@@ -159,34 +163,46 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          image: const DecorationImage(
-            image: AssetImage('assets/images/home_page.png'),
+          image: DecorationImage(
+            image: const AssetImage('assets/images/home_page.png'),
             fit: BoxFit.cover,
+            colorFilter: ColorFilter.mode(
+              Colors.black.withAlpha(10),
+              BlendMode.darken,
+            ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(50),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 30),
           child: Column(
-            spacing: 5,
+            spacing: 20,
             children: [
               Text(
                 "Ready to Explore?",
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: Theme.of(context).colorScheme.secondary,
                       shadows: [
-                        Shadow(offset: const Offset(0, 2), blurRadius: 4, color: Colors.black.withValues(alpha: 0.2)),
+                        Shadow(offset: const Offset(0, 2), blurRadius: 4, color: Colors.white.withAlpha(20)),
                       ],
                     ),
               ),
-              const SizedBox(height: 8),
               Text(
                 "Let's create your journey now.",
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                       color: Theme.of(context).colorScheme.secondary,
+                      shadows: [
+                        Shadow(offset: const Offset(1, 2), blurRadius: 3, color: Colors.white),
+                      ]
                     ),
               ),
-              const SizedBox(height: 20),
               ElevatedButton.icon(
                 onPressed: () {},
                 icon: Icon(Icons.edit_square, color: Theme.of(context).colorScheme.secondary),
@@ -259,9 +275,10 @@ class _HomeScreenState extends State<HomeScreen> {
               top: 16,
               right: 16,
               child: Row(
+                spacing: 8,
                 children: [
-                  _buildCircleIcon(Icons.list),
-                  const SizedBox(width: 8),
+                  _buildCircleIcon(Icons.list, onTap: () => context.push('/itinerary/${trip['id']}')),
+                 const SizedBox(width: 8),
                   GestureDetector(
                     onTap: () {
                       final tripId = trip['id'];
@@ -335,14 +352,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCircleIcon(IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
-        shape: BoxShape.circle,
+  Widget _buildCircleIcon(IconData icon, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
       ),
-      child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
     );
   }
 
@@ -353,6 +373,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildBookingsSection(BuildContext context, int tripId) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 16,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -366,7 +387,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
           ),
         ),
-        const SizedBox(height: 16),
         FutureBuilder<List<Map<String, dynamic>>>(
           future: TripService.fetchTripBookings(tripId),
           builder: (context, snapshot) {
@@ -374,7 +394,28 @@ class _HomeScreenState extends State<HomeScreen> {
               return const SizedBox(height: 180, child: Center(child: CircularProgressIndicator()));
             }
             final bookings = snapshot.data ?? [];
-            if (bookings.isEmpty) return const SizedBox.shrink();
+            if (bookings.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        "No attachment yet, upload through",
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      _buildCircleIcon(
+                        Icons.list,
+                        onTap: () => context.push('/itinerary/$tripId'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
 
             return SizedBox(
               height: 200,
@@ -448,6 +489,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(12.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
                 children: [
                   Text(
                     name,
@@ -461,12 +503,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
                   if (dateTime.isNotEmpty)
                     Row(
+                      spacing: 4,
                       children: [
                         Icon(Icons.access_time, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 4),
                         Text(
                           dateTime,
                           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -504,15 +545,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const DiscoverScreen(),
-                ),
-              );
-            },
+            onPressed: () => context.go('/explore'),
             child: Row(
+              spacing: 8,
               children: [
                 Text(
                   "More",
@@ -520,7 +555,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
-                const SizedBox(width: 8),
                 Icon(
                   Icons.arrow_forward,
                   color: Theme.of(context).colorScheme.primary,
@@ -533,6 +567,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
   Widget _buildRecommendationCards(BuildContext context, bool isUpcoming, {int? excludeStateId}) {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: isUpcoming 
@@ -554,7 +589,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
         return SizedBox(
-          height: 220,
+          height: isUpcoming ? 220 : 340,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -563,11 +598,11 @@ class _HomeScreenState extends State<HomeScreen> {
               final item = items[index];
 
               if (isUpcoming) {
+                // Using dynamic data for the location card with city join
                 final cityName = item['cities'] != null ? item['cities']['city_name'] : 'City';
                 return _buildPlaceCard(
                   title: item['location_name'] ?? 'Location',
                   location: cityName,
-                  likes: (item['likes'] ?? 0).toString(),
                   imageUrl: item['location_pic'] ?? "https://images.unsplash.com/photo-1590487373397-bb25039366fb",
                 );
               } else {
@@ -579,13 +614,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 return _buildTripCard(
                   context,
-                  title: item['title'] ?? 'The Graffiti Hunt',
+                  title: item['title'] ?? 'Error: Title Not Found',
                   location: stateName,
                   user: "@$username",
-                  likes: (item['likes'] ?? 0).toString(),
                   people: (item['pax'] ?? 0).toString(),
                   days: "${item['days'] ?? 0} Days",
-                  imageUrl: statePic ?? "https://images.unsplash.com/photo-1590487373397-bb25039366fb",
+                  imageUrl: statePic,
                 );
               }
             },
@@ -595,19 +629,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildPlaceCard({required String title, required String location, required String likes, required String imageUrl}) {
+  Widget _buildPlaceCard({required String title, required String location, required String imageUrl}) {
     return Container(
       width: 180,
       margin: const EdgeInsets.only(right: 16),
       child: GestureDetector(
+
+        // PLEASE REPLACE ME WITH TRIP DISCOVERY (DIRECT ME TO TRAVELER PICKS)
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => PlaceholderDetailScreen(title: title),
+              builder: (context) => Placeholder(),
             ),
           );
         },
+        /////
+
         child: Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
           clipBehavior: Clip.antiAlias,
@@ -617,14 +655,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Image.network(
                     imageUrl,
-                    height: 120,
+                    height: 140,
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
-                      height: 120,
+                      height: 140,
                       width: double.infinity,
                       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      child: Icon(Icons.image_not_supported, color: Theme.of(context).colorScheme.outline),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: [
+                            Icon(Icons.image_not_supported_outlined, color: Theme.of(context).colorScheme.outline),
+                            Text("Image Unavailable", style: TextStyle(color: Theme.of(context).colorScheme.outline, fontSize: 10)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   Positioned(
@@ -634,12 +681,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(10)),
                       child: Row(
+                        spacing: 10,
                         children: [
                           Icon(Icons.location_on, size: 12, color: Theme.of(context).colorScheme.error),
                           Text(
                             location,
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  color: Theme.of(context).colorScheme.error,
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                           ),
                         ],
@@ -649,9 +697,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.all(8.0),
+                padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Text(
                       title,
@@ -664,17 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          likes,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        Icon(Icons.favorite, size: 14, color: Theme.of(context).colorScheme.error),
-                      ],
-                    ),
+
                   ],
                 ),
               ),
@@ -837,32 +876,13 @@ class _HomeScreenState extends State<HomeScreen> {
     child: const Icon(Icons.image_not_supported, color: Colors.grey),
   );
 
-  Widget _buildSpendingsSection(BuildContext context) {
-    // Data for "Overall" (Multiple trips)
-    final List<ChartData> overallData = [
-      ChartData(33.12, const Color(0xffEAB34D), "KLGOGO", 17388.00),
-      ChartData(26.51, const Color(0xffA63D33), "The Heritage Trail", 13917.75),
-      ChartData(25.00, const Color(0xff2A4E8C), "GentingGathering", 13125.00),
-      ChartData(15.37, const Color(0xff457B5E), "Rest'NPlayPP", 8069.25),
-    ];
 
-    // Data for "Current" (Single trip categories from user image)
-    final List<ChartData> currentData = [
-      ChartData(40.11, const Color(0xffA63D33), "Accommodation", 1002.75, icon: Icons.bed_rounded),
-      ChartData(23.02, const Color(0xff457B5E), "Shopping", 575.50, icon: Icons.shopping_cart_rounded),
-      ChartData(16.60, const Color(0xffEAB34D), "Food", 415.00, icon: Icons.restaurant_rounded),
-      ChartData(10.04, const Color(0xff2A4E8C), "Transports", 251.00, icon: Icons.directions_car_rounded),
-      ChartData(9.87, const Color(0xffF1EDE2), "Activities", 246.75, icon: Icons.local_activity_rounded),
-    ];
-
-    final isOverall = spendingFilter == "Overall";
-    final activeData = isOverall ? overallData : currentData;
-    final totalAmount = isOverall ? 52500.00 : 2500.00;
-
+  Widget _buildSpendingsSection(BuildContext context, int tripId, bool isOngoing) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 24,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -885,21 +905,89 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   children: [
                     _buildSpendingToggle("Overall"),
-                    _buildSpendingToggle("Current"),
+                    _buildSpendingToggle("Current", disabled: !isOngoing),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          Center(
-            child: CustomDonutChart(
-              totalAmount: totalAmount,
-              data: activeData,
-            ),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: spendingFilter == "Overall"
+                ? TripService.fetchOverallSpendings()
+                : TripService.fetchTripSpendingsByCategory(tripId),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const SizedBox(height: 300, child: Center(child: CircularProgressIndicator()));
+              }
+
+              final rawData = snapshot.data ?? [];
+              if (rawData.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40.0),
+                    child: Column(
+                      spacing: 8,
+                      children: [
+                        Icon(Icons.account_balance_wallet_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
+                        Text("No spendings recorded yet.", style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              double totalAmount = 0;
+              for (var item in rawData) {
+                totalAmount += (item['amount'] as num).toDouble();
+              }
+
+              final List<Color> chartColors = [
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.tertiary,
+                Theme.of(context).colorScheme.secondary,
+                Theme.of(context).colorScheme.error,
+                Colors.grey.withAlpha(180),
+              ];
+
+              final Map<String, IconData> categoryIcons = {
+                "Accommodation": Icons.bed_rounded,
+                "Entertainment": Icons.sports_esports_rounded,
+                "Transports": Icons.directions_car_rounded,
+                "Food": Icons.restaurant_rounded,
+                "Shopping": Icons.shopping_cart_rounded,
+                "Activities": Icons.local_activity_rounded,
+                "Phone Bill": Icons.phone_android_rounded,
+              };
+
+              final List<ChartData> activeData = [];
+              for (int i = 0; i < rawData.length; i++) {
+                final item = rawData[i];
+                final amount = (item['amount'] as num).toDouble();
+                final percentage = totalAmount > 0 ? (amount / totalAmount * 100) : 0.0;
+
+                activeData.add(ChartData(
+                  double.parse(percentage.toStringAsFixed(2)),
+                  chartColors[i % chartColors.length],
+                  item['label'],
+                  amount,
+                  icon: spendingFilter == "Current" ? categoryIcons[item['label']] : null,
+                ));
+              }
+
+              return Column(
+                spacing: 32,
+                children: [
+                  Center(
+                    child: CustomDonutChart(
+                      totalAmount: totalAmount,
+                      data: activeData,
+                    ),
+                  ),
+                  _buildSpendingList(activeData),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 24),
-          _buildSpendingList(activeData),
         ],
       ),
     );
@@ -928,58 +1016,70 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildSpendingList(List<ChartData> data) {
     return Column(
       children: data.map((item) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12.0),
+        padding: const EdgeInsets.symmetric(vertical: 4.0),
         child: Column(
+          spacing: 12,
           children: [
-            Row(
-              children: [
-                if (item.icon != null)
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    margin: const EdgeInsets.only(right: 16),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(item.icon, color: item.color, size: 24),
-                  ),
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.label,
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                              shadows: [
-                                Shadow(offset: const Offset(0, 1), blurRadius: 1, color: Colors.black.withValues(alpha: 0.05)),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            "${item.percentage}%",
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  color: Theme.of(context).colorScheme.outline,
-                                ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15.0),
+              child: Row(
+                children: [
+                  if (item.icon != null)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(right: 16),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                      Text(
-                        "RM ${item.amount.toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}",
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
+                      child: Icon(item.icon, color: item.color, size: 24),
+                    ),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              item.label,
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                shadows: [
+                                  Shadow(offset: const Offset(0, 1), blurRadius: 1, color: Colors.black.withValues(alpha: 0.05)),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              "${item.percentage}%",
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Theme.of(context).colorScheme.primary.withAlpha(200),
+                                  ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                        Text(
+                          "RM ${item.amount.toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}",
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+            Divider(height: 1.5, color: Colors.black54),
           ],
         ),
       )).toList(),
@@ -991,7 +1091,6 @@ class _HomeScreenState extends State<HomeScreen> {
     required String title,
     required String location,
     required String user,
-    required String likes,
     required String people,
     required String days,
     required String imageUrl,
@@ -1000,11 +1099,13 @@ class _HomeScreenState extends State<HomeScreen> {
       width: 250,
       margin: const EdgeInsets.only(right: 16),
       child: GestureDetector(
+
+        // PLEASE REPLACE ME WITH TRIP DISCOVERY (TRIPS FOR YOU)
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => PlaceholderDetailScreen(title: title),
+              builder: (context) => Placeholder(),
             ),
           );
         },
@@ -1016,16 +1117,28 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Image with Location Badge
               Stack(
                 children: [
                   Image.network(
                     imageUrl,
-                    height: 160,
+                    height: 180,
                     width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Container(color: Theme.of(context).colorScheme.surfaceContainerHighest, height: 160),
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      height: 180,
+                      width: double.infinity,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: [
+                            Icon(Icons.image_not_supported_outlined, color: Theme.of(context).colorScheme.outline, size: 32),
+                            Text("Image Unavailable", style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                   Positioned(
                     top: 12,
@@ -1038,9 +1151,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
                         children: [
                           Icon(Icons.location_on, color: Theme.of(context).colorScheme.error, size: 16),
-                          const SizedBox(width: 4),
                           Text(
                             location,
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -1058,6 +1171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.all(12.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
                   children: [
                     Text(
                       title,
@@ -1068,8 +1182,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
                             ],
                           ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1079,25 +1194,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: Theme.of(context).colorScheme.primary,
                               ),
                         ),
-                        Row(
-                          children: [
-                            Text(
-                              likes,
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(Icons.favorite, color: Theme.of(context).colorScheme.error, size: 20),
-                          ],
-                        ),
+
                       ],
                     ),
-                    const SizedBox(height: 12),
                     Row(
+                      spacing: 8,
                       children: [
                         _buildTag(context, Icons.people, people),
-                        const SizedBox(width: 8),
                         _buildTag(context, Icons.calendar_today, days),
                       ],
                     ),
@@ -1120,9 +1223,9 @@ class _HomeScreenState extends State<HomeScreen> {
         border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
+        spacing: 4,
         children: [
           Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 4),
           Text(
             label,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -1167,8 +1270,8 @@ class CustomDonutChart extends StatelessWidget {
             children: [
               Text(
                 "Total",
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
                     ),
               ),
               Text(
@@ -1214,7 +1317,6 @@ class DonutPainter extends CustomPainter {
         text: "${segment.percentage}%",
         style: TextStyle(
           color: segment.color,
-          // Since this is drawn directly on canvas, we keep simple styling but use custom values
         ),
       );
       final textPainter = TextPainter(text: textSpan, textDirection: TextDirection.ltr);
@@ -1227,47 +1329,6 @@ class DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CustomPainter oldDelegate) => true;
-}
-
-class PlaceholderDetailScreen extends StatelessWidget {
-  final String title;
-  const PlaceholderDetailScreen({super.key, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          title,
-          style: TextStyle(
-            shadows: [
-              Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.15)),
-            ],
-          ),
-        ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.map_outlined, size: 80, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(
-              "Exploring $title",
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "This page is under development.",
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class FullScreenAttachment extends StatelessWidget {
@@ -1317,9 +1378,9 @@ class FullScreenAttachment extends StatelessWidget {
                   },
                   errorBuilder: (context, error, stackTrace) => Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 16,
                     children: [
                       Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error, size: 48),
-                      const SizedBox(height: 16),
                       Text(
                         "Error loading image",
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface),

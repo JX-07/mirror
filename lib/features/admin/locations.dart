@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -34,22 +35,28 @@ class _LocationsState extends State<Locations> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
-  final TextEditingController _priceController = TextEditingController();
-
+  final TextEditingController _openTimeController = TextEditingController();
+  final TextEditingController _closedTimeController = TextEditingController();
+  final TextEditingController _priceRangeController = TextEditingController();
+  final TextEditingController _latController = TextEditingController();
+  final TextEditingController _longController = TextEditingController();
   bool _isUploading = false;
 
   @override
   void dispose() {
+    // Remove _animationController?.dispose(); // DELETE THIS LINE
     _nameController.dispose();
     _descController.dispose();
-    _searchController.dispose(); // Add this
     _addressController.dispose();
-    _priceController.dispose();
+    _openTimeController.dispose();
+    _closedTimeController.dispose();
+    _priceRangeController.dispose();
+    _latController.dispose();
+    _longController.dispose();
+    _searchController.dispose(); // Add this
     _focusCity.dispose();
     _focusState.dispose();
     _focusDesc.dispose();
-    _focusAddr.dispose();
-    _focusPrice.dispose();
     super.dispose();
   }
 
@@ -57,7 +64,7 @@ class _LocationsState extends State<Locations> {
     final response = await Supabase.instance.client
         .from('locations')
         .select(
-      'id, location_name, description, location_pic,address, price_range, cities(id, city_name), location_tags(interests(name, image))',
+      'id, location_name, description, location_pic, address, open_time, closed_time, price_range, coordinates, cities(id, city_name), location_tags(interests(id, name, image))',
     );
     return List<Map<String, dynamic>>.from(response);
   }
@@ -69,7 +76,7 @@ class _LocationsState extends State<Locations> {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  Future<void> _addLocationInfo() async {
+  Future<void> _addLocationInfo(BuildContext dialogContext) async {
     // 1. Validation
     if (_addLocationCityId == null) {
       ScaffoldMessenger.of(
@@ -80,9 +87,9 @@ class _LocationsState extends State<Locations> {
 
     // 2. Show Loading Dialog
     showDialog(
-      context: context,
+      context: dialogContext,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (_) => const Center(child: CircularProgressIndicator()),
     );
 
     try {
@@ -112,9 +119,14 @@ class _LocationsState extends State<Locations> {
         'location_name': _nameController.text,
         'description': _descController.text,
         'location_pic': imageUrl, // Using the uploaded image URL
-        'address': _addressController.text, // Added field
-        'price_range': int.tryParse(_priceController.text) ?? 0,
         'City': _addLocationCityId,
+        'address': _addressController.text,
+        'open_time': _openTimeController.text.isNotEmpty ? _openTimeController.text : null,
+        'closed_time': _closedTimeController.text.isNotEmpty ? _closedTimeController.text : null,
+        'price_range': _priceRangeController.text,
+        'coordinates': (_latController.text.isNotEmpty && _longController.text.isNotEmpty)
+            ? [double.parse(_longController.text), double.parse(_latController.text)]
+            : null,
       })
           .select('id')
           .single();
@@ -137,44 +149,25 @@ class _LocationsState extends State<Locations> {
           'interest': interest['id'],
         });
       }
-      print("STEP 7: All tags linked successfully");
 
       // 6. Success Execution
       if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _loadData();
-
-          // 1. Close the Loading Dialog (The top-most overlay)
-          if (Navigator.canPop(context)) {
-            Navigator.of(context, rootNavigator: true).pop();
-          }
-
-          // 2. Close the "Add Location" Dialog
-          // We check canPop again to ensure we are closing the dialog, not the screen
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          }
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Location added successfully!")),
-          );
-        });
+        _loadData();
+        dialogContext.pop();
+        dialogContext.pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Location added successfully!")),
+        );
       }
     } catch (e) {
       print("CRITICAL ERROR: $e");
 
       // 7. Handle Error Safely
       if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          // Only try to pop the loading dialog if it's actually there
-          if (Navigator.canPop(context)) {
-            Navigator.of(context, rootNavigator: true).pop();
-          }
-
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text("Error: $e")));
-        });
+        dialogContext.pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e")),
+        );
       }
     }
   }
@@ -184,8 +177,6 @@ class _LocationsState extends State<Locations> {
   final FocusNode _focusCity = FocusNode();
   final FocusNode _focusState = FocusNode();
   final FocusNode _focusDesc = FocusNode();
-  final FocusNode _focusAddr = FocusNode();
-  final FocusNode _focusPrice = FocusNode();
 
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
@@ -484,54 +475,126 @@ class _LocationsState extends State<Locations> {
 
                                             const SizedBox(height: 8),
 
-                                            Text("Address", style: Theme
-                                                .of(context)
-                                                .textTheme
-                                                .headlineMedium),
+                                            Text("Address", style: Theme.of(context).textTheme.headlineMedium),
                                             TextFormField(
-                                              maxLines: 3,
                                               controller: _addressController,
                                               decoration: InputDecoration(
-                                                hintText: _focusAddr.hasFocus
-                                                    ? ""
-                                                    : "Enter the address of the location",
-                                                contentPadding: const EdgeInsets
-                                                    .symmetric(vertical: 10,
-                                                    horizontal: 10),
+                                                hintText: "eg. Jalan Teluk Bahang, 11050, Penang",
+                                                contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                                               ),
-                                              validator: (value) {
-                                                if (value == null ||
-                                                    value.isEmpty) {
-                                                  return 'Please enter the address of the location';
-                                                }
-                                                return null;
-                                              },
                                             ),
 
                                             const SizedBox(height: 8),
 
-                                            Text("Price Range", style: Theme
-                                                .of(context)
-                                                .textTheme
-                                                .headlineMedium),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text("Open Time", style: Theme.of(context).textTheme.headlineMedium),
+                                                      TextFormField(
+                                                        controller: _openTimeController,
+                                                        readOnly: true,
+                                                        decoration: InputDecoration(
+                                                          hintText: "00:00:00",
+                                                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                                                        ),
+                                                        onTap: () async {
+                                                          TimeOfDay? pickedTime = await showTimePicker(
+                                                            context: context,
+                                                            initialTime: TimeOfDay.now(),
+                                                          );
+                                                          if (pickedTime != null) {
+                                                            setDialogState(() {
+                                                              _openTimeController.text = "${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')}:00";
+                                                            });
+                                                          }
+                                                        },
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 16),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text("Closed Time", style: Theme.of(context).textTheme.headlineMedium),
+                                                      TextFormField(
+                                                        controller: _closedTimeController,
+                                                        readOnly: true,
+                                                        decoration: InputDecoration(
+                                                          hintText: "00:00:00",
+                                                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                                                        ),
+                                                        onTap: () async {
+                                                          TimeOfDay? pickedTime = await showTimePicker(
+                                                            context: context,
+                                                            initialTime: TimeOfDay.now(),
+                                                          );
+                                                          if (pickedTime != null) {
+                                                            setDialogState(() {
+                                                              _closedTimeController.text = "${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')}:00";
+                                                            });
+                                                          }
+                                                        },
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text("Price Range", style: Theme.of(context).textTheme.headlineMedium),
                                             TextFormField(
-                                              maxLines: 3,
-                                              controller: _priceController,
+                                              controller: _priceRangeController,
                                               decoration: InputDecoration(
-                                                hintText: _focusPrice.hasFocus
-                                                    ? ""
-                                                    : "Enter the max price range of the location (eg. 100, 0 for free)",
-                                                contentPadding: const EdgeInsets
-                                                    .symmetric(vertical: 10,
-                                                    horizontal: 10),
+                                                hintText: "eg. RM10 - RM50",
+                                                contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                                               ),
-                                              validator: (value) {
-                                                if (value == null ||
-                                                    value.isEmpty) {
-                                                  return 'Please enter the price range of the location';
-                                                }
-                                                return null;
-                                              },
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text("Latitude", style: Theme.of(context).textTheme.headlineMedium),
+                                                      TextFormField(
+                                                        controller: _latController,
+                                                        keyboardType: TextInputType.number,
+                                                        decoration: InputDecoration(
+                                                          hintText: "e.g. 5.4491",
+                                                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 16),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text("Longitude", style: Theme.of(context).textTheme.headlineMedium),
+                                                      TextFormField(
+                                                        controller: _longController,
+                                                        keyboardType: TextInputType.number,
+                                                        decoration: InputDecoration(
+                                                          hintText: "e.g. 100.2151",
+                                                          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
 
                                             const SizedBox(height: 8),
@@ -738,7 +801,7 @@ class _LocationsState extends State<Locations> {
                                             onPressed: () async {
                                               if (_formKey.currentState!
                                                   .validate()) {
-                                                await _addLocationInfo();
+                                                await _addLocationInfo(context);
                                               }
                                             },
                                             child: const Text(
@@ -747,8 +810,7 @@ class _LocationsState extends State<Locations> {
                                         ),
                                         SizedBox(width: 16),
                                         OutlinedButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context),
+                                          onPressed: () => context.pop(),
                                           style: OutlinedButton.styleFrom(
                                               padding: const EdgeInsets
                                                   .symmetric(
@@ -914,12 +976,12 @@ class _LocationsState extends State<Locations> {
 
                       // Data Extraction
                       final String locationName =
-                          location["location_name"]?.toString() ?? "Unknown";
+                          location["location_name"]?.toString().trim() ?? "Unknown";
                       final String cityName =
-                          location['cities']?['city_name']?.toString() ??
+                          location['cities']?['city_name']?.toString().trim() ??
                               "No City";
                       final String? locationPic = location["location_pic"]
-                          ?.toString();
+                          ?.toString().trim();
 
                       return Material(
                         color: Colors.transparent,

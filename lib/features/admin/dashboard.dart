@@ -218,20 +218,21 @@ class _DashboardState extends State<Dashboard> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Column(
+                  spacing: 10,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       "Dashboard Overview",
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Text(
                       "Welcome Back!",
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: Colors.black.withAlpha(37),
-                          ),
+                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                        color: Colors.black.withAlpha(100),
+                      ),
                     ),
                   ],
                 ),
@@ -311,21 +312,13 @@ class _DashboardState extends State<Dashboard> {
                   children: [
                     Text(
                       value,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ],
                 ),
@@ -346,19 +339,16 @@ class _DashboardState extends State<Dashboard> {
               Flexible(
                 child: Text(
                   percentage,
-                  style: const TextStyle(
-                    color: Color(0xFF10B981),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.secondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               Text(
                 period,
-                style: const TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontSize: 14,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Colors.grey.withAlpha(200),
                 ),
               ),
             ],
@@ -656,7 +646,18 @@ class _DashboardState extends State<Dashboard> {
             height: 300,
             child: BarChart(
               BarChartData(
-                gridData: const FlGridData(show: false),
+                maxY: (_topVisitedList.isEmpty 
+                    ? 0.0 
+                    : _topVisitedList.map((e) => (e['count'] as int).toDouble()).reduce((a, b) => a > b ? a : b)) < 5 ? 5 : null,
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: 1,
+                  getDrawingHorizontalLine: (value) => const FlLine(
+                    color: Color(0xFFF1F5F9),
+                    strokeWidth: 1,
+                  ),
+                ),
                 titlesData: FlTitlesData(
                   rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
