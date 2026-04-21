@@ -5,8 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:kakitravel/features/user/discover/discover.dart';
 import 'package:kakitravel/features/user/discover/location_detail.dart';
-
-import '../trips/tripmap.dart';
 import 'package:go_router/go_router.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -283,12 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () {
                       final tripId = trip['id'];
                       if (tripId != null) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TripMap(tripId: tripId as int),
-                          ),
-                        );
+                        context.push('/trip_map/${trip['id']}');
                       }
                     },
                     child: _buildCircleIcon(Icons.map),

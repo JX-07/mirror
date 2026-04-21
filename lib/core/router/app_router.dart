@@ -11,6 +11,7 @@ import 'package:kakitravel/features/user/trips/itinerary.dart';
 import 'package:kakitravel/features/user/trips/manage_access.dart';
 import 'package:kakitravel/features/user/trips/new_trip.dart';
 import 'package:kakitravel/features/user/trips/trip_public.dart';
+import 'package:kakitravel/features/user/trips/tripmap.dart';
 import 'package:kakitravel/features/user/trips/trips.dart';
 import 'package:kakitravel/features/user/welcome/forget_password.dart';
 import 'package:kakitravel/features/user/welcome/welcome.dart';
@@ -19,7 +20,6 @@ import 'package:kakitravel/features/user/welcome/sign_up.dart';
 import 'package:kakitravel/features/user/discover/discover.dart';
 import 'package:kakitravel/features/user/home/home.dart';
 import 'package:kakitravel/features/user/user_shell.dart';
-import 'package:kakitravel/features/user/translate/translate_speech.dart';
 import 'package:kakitravel/features/user/trips/join_trip.dart';
 
 // Admin Imports
@@ -80,6 +80,10 @@ final appRouter = GoRouter(
     GoRoute(path: '/itinerary/:id', builder: (context, state) {
       final id = int.parse(state.pathParameters['id']!);
       return Itinerary(tripId: id);
+    }),
+    GoRoute(path: '/trip_map/:id', builder: (context, state) {
+      final id = int.parse(state.pathParameters['id']!);
+      return TripMap(tripId: id);
     }),
     GoRoute(path: '/manage_access/:id', builder: (context, state) {
       final id = int.parse(state.pathParameters['id']!);
