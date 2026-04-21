@@ -95,7 +95,6 @@ class TripService {
           .from('trip')
           .select('*, user:user(username), states:state(state_name, state_pic)')
           .eq('is_public', true)
-          .order('likes', ascending: false)
           .limit(10); 
 
       return List<Map<String, dynamic>>.from(response);
@@ -115,7 +114,6 @@ class TripService {
       final response = await _client
           .from('locations')
           .select('*, cities(city_name)')
-          .order('likes', ascending: false)
           .limit(10);
           
       return List<Map<String, dynamic>>.from(response);
@@ -170,7 +168,7 @@ class TripService {
   static Future<List<Map<String, dynamic>>> getMembers(int tripId) async {
     final response = await _client
         .from('trip_members')
-        .select('*, user(username, profile_pic)')
+        .select('*, user(id, username, profile_pic)')
         .eq('trip', tripId);
     return List<Map<String, dynamic>>.from(response);
   }
@@ -311,8 +309,8 @@ class TripService {
     final ext = filePath.split('.').last;
     final path = 'gallery/${DateTime.now().millisecondsSinceEpoch}.$ext';
 
-    await _client.storage.from('KakiTravel').upload(path, file);
-    final url = _client.storage.from('KakiTravel').getPublicUrl(path);
+    await _client.storage.from('kakitravel').upload(path, file);
+    final url = _client.storage.from('kakitravel').getPublicUrl(path);
 
     // trip_gallery.trip_place → trip_place.id (int8)
     await _client.from('trip_gallery').insert({
@@ -327,11 +325,11 @@ class TripService {
       // 1. Extract the storage path from the URL
       final uri = Uri.parse(imageUrl);
       final segments = uri.pathSegments;
-      final bucketIndex = segments.indexOf('KakiTravel');
+      final bucketIndex = segments.indexOf('kakitravel');
       final path = segments.sublist(bucketIndex + 1).join('/');
 
       // 2. Remove from Storage
-      await _client.storage.from('KakiTravel').remove([path]);
+      await _client.storage.from('kakitravel').remove([path]);
 
       // 3. Remove from Database
       await _client.from('trip_gallery').delete().eq('id', imageId);
@@ -513,6 +511,179 @@ class TripService {
       return index != -1 ? segments.sublist(index + 1).join('/') : '';
     } catch (_) {
       return '';
+    }
+  }
+
+  static Future<Map<String, dynamic>> getTripExpenses(int tripId) async {
+    // Get the expense ID and total for this trip
+    final expenseResponse = await _client
+        .from('expense')
+        .select('id, total')
+        .eq('trip', tripId)
+        .maybeSingle();
+
+    if (expenseResponse == null) return {'details': [], 'total': 0.0};
+
+    final int expenseId = expenseResponse['id'];
+    final double total = (expenseResponse['total'] ?? 0.0).toDouble();
+
+    // Fetch all expense details for this expense record
+    final details = await _client
+        .from('expense_detail')
+        .select('*, paid_by_member:trip_members!expense_detail_paid_by_fkey(id, user(id, username, profile_pic)), expense_member(*, trip_member_info:trip_members(id, user(id, username, profile_pic)))')
+        .eq('expense', expenseId)
+        .order('created_at', ascending: false);
+
+    return {
+      'details': List<Map<String, dynamic>>.from(details),
+      'total': total,
+    };
+  }
+
+  static Future<void> updateSettlementStatus(int memberExpenseId, bool settled) async {
+    await _client.from('expense_member').update({'settled': settled}).eq('id', memberExpenseId);
+  }
+
+  static Future<void> deleteExpense(int detailId) async {
+    // 1. Get the expenseId before deleting
+    final detail = await _client
+        .from('expense_detail')
+        .select('expense')
+        .eq('id', detailId)
+        .single();
+    
+    final int expenseId = detail['expense'];
+
+    // 2. Delete the expense detail
+    // Due to ON DELETE CASCADE in the database, deleting from expense_detail 
+    // should automatically delete from expense_member
+    await _client.from('expense_detail').delete().eq('id', detailId);
+
+    // 3. Refresh the total
+    await refreshExpenseTotal(expenseId);
+  }
+
+  static Future<void> refreshExpenseTotal(int expenseId) async {
+    try {
+      final response = await _client
+          .from('expense_detail')
+          .select('amount')
+          .eq('expense', expenseId);
+
+      double total = 0;
+      for (var row in response) {
+        total += (row['amount'] as num).toDouble();
+      }
+
+      await _client
+          .from('expense')
+          .update({'total': total})
+          .eq('id', expenseId);
+    } catch (e) {
+      debugPrint("Error refreshing expense total: $e");
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchOverallSpendings() async {
+    try {
+      final userId = AuthService.currentUserId;
+      if (userId == null) return [];
+
+      // Query all trips the user is a member of to get total participation spendings
+      final response = await _client
+          .from('trip_members')
+          .select('id, trip(id, title, expense(expense_detail(expense_member(amount_pay, trip_member))))')
+          .eq('user', userId);
+
+      List<Map<String, dynamic>> results = [];
+      for (var memberRow in response) {
+        final trip = memberRow['trip'];
+        if (trip == null) continue;
+        
+        final userMemberId = memberRow['id'];
+        double total = 0;
+        
+        final expenses = trip['expense'] as List?;
+        if (expenses != null) {
+          for (var exp in expenses) {
+            final details = exp['expense_detail'] as List?;
+            if (details != null) {
+              for (var detail in details) {
+                final members = detail['expense_member'] as List?;
+                if (members != null) {
+                  for (var member in members) {
+                    // Only sum the current user's share
+                    if (member['trip_member'] == userMemberId) {
+                      total += (member['amount_pay'] as num).toDouble();
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (total > 0) {
+          results.add({
+            'label': trip['title'],
+            'amount': total,
+          });
+        }
+      }
+      return results;
+    } catch (e) {
+      debugPrint("Error fetching overall spendings: $e");
+      return [];
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchTripSpendingsByCategory(int tripId) async {
+    try {
+      final userId = AuthService.currentUserId;
+      if (userId == null) return [];
+
+      // Find the user's trip_member ID for this specific trip
+      final memberResponse = await _client
+          .from('trip_members')
+          .select('id')
+          .eq('trip', tripId)
+          .eq('user', userId)
+          .maybeSingle();
+      
+      if (memberResponse == null) return [];
+      final userMemberId = memberResponse['id'];
+
+      final response = await _client
+          .from('expense')
+          .select('expense_detail(paid_for, expense_member(amount_pay, trip_member))')
+          .eq('trip', tripId);
+
+      Map<String, double> categories = {};
+      if (response.isNotEmpty) {
+        final details = response[0]['expense_detail'] as List?;
+        if (details != null) {
+          for (var detail in details) {
+            String category = detail['paid_for'] ?? 'Others';
+            double amount = 0;
+            final members = detail['expense_member'] as List?;
+            if (members != null) {
+              for (var member in members) {
+                // Only sum the current user's share
+                if (member['trip_member'] == userMemberId) {
+                  amount += (member['amount_pay'] as num).toDouble();
+                }
+              }
+            }
+            if (amount > 0) {
+              categories[category] = (categories[category] ?? 0) + amount;
+            }
+          }
+        }
+      }
+
+      return categories.entries.map((e) => {'label': e.key, 'amount': e.value}).toList();
+    } catch (e) {
+      debugPrint("Error fetching trip spendings by category: $e");
+      return [];
     }
   }
 }
