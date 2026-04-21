@@ -1,4 +1,3 @@
-// translate.dart
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
@@ -17,7 +16,6 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
   String sourceLang = "English";
   String targetLang = "Malay";
 
-  // Map to link display names to ML Kit Enums
   final Map<String, TranslateLanguage> _languageMap = {
     "English": TranslateLanguage.english,
     "Malay": TranslateLanguage.malay,
@@ -56,7 +54,6 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
   }
 
 
-  // Initializes/Re-initializes the translator when language changes
   void _initTranslator() {
     _translator = OnDeviceTranslator(
       sourceLanguage: _languageMap[sourceLang]!,
@@ -71,7 +68,6 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
     super.dispose();
   }
 
-  // Opens the bottom sheet to select a language
   void _onLanguageSelected(bool isSource) {
     showModalBottomSheet(
       context: context,
@@ -89,7 +85,7 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
                     } else {
                       targetLang = langName;
                     }
-                    _initTranslator(); // Re-init with new pair
+                    _initTranslator();
                   });
                   Navigator.pop(context);
                 },
@@ -110,20 +106,18 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
     });
   }
 
-  // The main function tied to your mic button
   void _listen() async {
     if (!_isListening) {
       bool available = await _speechToText.initialize();
-      print("Speech initialization successful: $available"); // <-- ADD THIS
+      print("Speech initialization successful: $available");
 
       if (available) {
         setState(() => _isListening = true);
         _speechToText.listen(onResult: (result) {
           setState(() {
-            // Show the words as you speak so you know it's working!
             _sourceText = result.recognizedWords;
           });
-          print("Recognized words: ${result.recognizedWords}"); // <-- ADD THIS
+          print("Recognized words: ${result.recognizedWords}");
           if (result.finalResult) {
             _performTranslation(result.recognizedWords);
             setState(() => _isListening = false);
@@ -136,34 +130,27 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
           ),
         );
       } else {
-        print("Speech service not available."); // <-- ADD THIS
+        print("Speech service not available.");
       }
     } else {
       setState(() => _isListening = false);
       _speechToText.stop();
-      // ...
     }
   }
 
-// 2. Update your translation method
   Future<void> _performTranslation(String input) async {
-    // Create a model manager
     final modelManager = OnDeviceTranslatorModelManager();
 
-    // Get the Language Enum (you already have the map)
     final sourceLangEnum = _languageMap[sourceLang]!;
 
     try {
-      // Check if model is already downloaded
       bool isDownloaded = await modelManager.isModelDownloaded(sourceLangEnum.bcpCode);
 
       if (!isDownloaded) {
         setState(() => _targetText = "Downloading model...");
-        // Download the model (Requires Internet)
         await modelManager.downloadModel(sourceLangEnum.bcpCode);
       }
 
-      // Now perform the translation
       final String result = await _translator.translateText(input);
       setState(() {
         _targetText = result;
@@ -255,7 +242,6 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
           ),
           const Spacer(),
 
-          // This displays the current translated text or listening status
           Text(
               _isListening ? "Listening..." : _targetText,
               style: TextStyle(
@@ -275,15 +261,15 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
 
               IconButton(
                 style: IconButton.styleFrom(
-                  backgroundColor: _isListening ? Colors.red : Colors.orange, // Red when listening
+                  backgroundColor: _isListening ? Colors.red : Colors.orange,
                   shape: const CircleBorder(),
                 ),
                 icon: Icon(
-                    _isListening ? Icons.stop : Icons.mic, // Switch icon to Stop
+                    _isListening ? Icons.stop : Icons.mic,
                     color: Colors.white,
                     size: 30
                 ),
-                onPressed: _listen, // Call the listener method
+                onPressed: _listen,
               ),
             ],
           ),

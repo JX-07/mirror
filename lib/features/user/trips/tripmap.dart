@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:kakitravel/features/user/discover/location_detail.dart';
 import 'dart:async';
 
 class TripMap extends StatefulWidget {
@@ -26,7 +27,7 @@ class _TripMapState extends State<TripMap> {
   Map<String, dynamic>? _selectedMember;
 
   Position? _myPosition;
-  int? _currentUserId; // int8 user id from your 'user' table
+  int? _currentUserId;
 
   Timer? _locationTimer;
   late RealtimeChannel _locationChannel;
@@ -44,7 +45,6 @@ class _TripMapState extends State<TripMap> {
     super.dispose();
   }
 
-  // --- Init: get user id first, then load everything ---
   Future<void> _initAndLoad() async {
     await _fetchCurrentUserId();
     _fetchLocations();
@@ -57,34 +57,24 @@ class _TripMapState extends State<TripMap> {
     });
   }
 
-  // --- Get current user's int8 id from your 'user' table ---
   Future<void> _fetchCurrentUserId() async {
     try {
       final authUser = _supabase.auth.currentUser;
-      if (authUser == null) {
-        debugPrint("No auth user found.");
-        return;
-      }
+      if (authUser == null) return;
 
-      debugPrint("Auth email: ${authUser.email}");
-
-      // Match by email to get the int8 user id
       final response = await _supabase
           .from('user')
           .select('id, name, username')
           .eq('email', authUser.email!)
           .single();
 
-      setState(() {
-        _currentUserId = response['id'] as int;
-      });
-      debugPrint("Found user id: $_currentUserId (${response['username']})");
+      setState(() => _currentUserId = response['id'] as int);
+      debugPrint("Found user id: $_currentUserId");
     } catch (e) {
       debugPrint("Error fetching current user id: $e");
     }
   }
 
-  // --- Realtime ---
   void _setupRealtimeSubscription() {
     _locationChannel = _supabase
         .channel('public:trip_member_logs')
@@ -100,13 +90,14 @@ class _TripMapState extends State<TripMap> {
         .subscribe();
   }
 
-  // --- Fetch trip place markers ---
+  // Fetch trip places — include address, open_time, closed_time for LocationDetailScreen
   Future<void> _fetchLocations() async {
     try {
       debugPrint("=== Fetching trip locations ===");
       final response = await _supabase
           .from('trip_place')
-          .select('*, locations(*), trip_day!inner(trip)')
+          .select(
+          '*, locations(id, location_name, description, location_pic, price_range, address, open_time, closed_time, coordinates, cities(id, city_name), location_tags(interests(id, name, image))), trip_day!inner(trip)')
           .eq('trip_day.trip', widget.tripId);
 
       debugPrint("=== Fetched ${response.length} trip places ===");
@@ -120,12 +111,8 @@ class _TripMapState extends State<TripMap> {
     }
   }
 
-  // --- Fetch member locations with user info joined ---
   Future<void> _fetchMemberLocations() async {
     try {
-      debugPrint("=== Fetching member locations ===");
-
-      // Join trip_member_logs with user table to get name, username
       final response = await _supabase
           .from('latest_member_locations')
           .select('user_id, latitude, longitude, created_at')
@@ -133,15 +120,16 @@ class _TripMapState extends State<TripMap> {
 
       debugPrint("Raw member locations: $response");
 
-      // For each member, fetch their user info
+      // Enrich each member location with user info
       List<Map<String, dynamic>> enriched = [];
       for (final loc in response) {
-        if (loc['user_id'] == _currentUserId) continue; // skip myself
+        // Skip current user
+        if (loc['user_id'] == _currentUserId) continue;
 
         try {
           final userInfo = await _supabase
               .from('user')
-              .select('id, name, username, email')
+              .select('id, name, username')
               .eq('id', loc['user_id'])
               .single();
 
@@ -149,63 +137,40 @@ class _TripMapState extends State<TripMap> {
             ...loc,
             'name': userInfo['name'] ?? userInfo['username'] ?? 'Friend',
             'username': userInfo['username'] ?? '',
-            'email': userInfo['email'] ?? '',
           });
+          debugPrint("Added member: ${userInfo['username']} at ${loc['latitude']}, ${loc['longitude']}");
         } catch (e) {
-          debugPrint("Could not fetch user info for ${loc['user_id']}: $e");
+          debugPrint("Could not fetch user ${loc['user_id']}: $e");
           enriched.add({
             ...loc,
             'name': 'Friend',
             'username': '',
-            'email': '',
           });
         }
       }
 
-      setState(() {
-        _memberLocations = enriched;
-      });
-      debugPrint("=== Fetched ${_memberLocations.length} member locations ===");
+      setState(() => _memberLocations = enriched);
+      debugPrint("Total members on map: ${_memberLocations.length}");
     } catch (e) {
       debugPrint("Error fetching member locations: $e");
     }
   }
 
-  // --- Log current user location ---
   Future<void> _logUserLocation() async {
     try {
-      // STEP 1: Check location service
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        debugPrint("Location services disabled.");
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text("Please enable location services.")),
-          );
-        }
-        return;
-      }
+      if (!serviceEnabled) return;
 
-      // STEP 2: Check permission
       LocationPermission permission = await Geolocator.checkPermission();
-      debugPrint("Permission status: $permission");
-
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          debugPrint("Permission denied.");
-          return;
-        }
+        if (permission == LocationPermission.denied) return;
       }
-
       if (permission == LocationPermission.deniedForever) {
-        debugPrint("Permission permanently denied.");
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content:
-              const Text("Location permission permanently denied."),
+              content: const Text("Location permission permanently denied."),
               action: SnackBarAction(
                 label: "Open Settings",
                 onPressed: () => Geolocator.openAppSettings(),
@@ -216,34 +181,15 @@ class _TripMapState extends State<TripMap> {
         return;
       }
 
-      // STEP 3: Get position
-      debugPrint("Getting current position...");
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
-      debugPrint(
-          "Position: ${position.latitude}, ${position.longitude}");
+      if (mounted) setState(() => _myPosition = position);
 
-      if (mounted) {
-        setState(() => _myPosition = position);
-      }
-
-      // STEP 4: Check user id
       if (_currentUserId == null) {
-        debugPrint("No user id found — retrying fetch...");
         await _fetchCurrentUserId();
-        if (_currentUserId == null) {
-          debugPrint("Still no user id — aborting.");
-          return;
-        }
+        if (_currentUserId == null) return;
       }
-
-      // STEP 5: Insert to Supabase
-      debugPrint("=== Inserting location ===");
-      debugPrint(
-          "trip_id: ${widget.tripId}, user_id: $_currentUserId");
-      debugPrint(
-          "lat: ${position.latitude}, lng: ${position.longitude}");
 
       await _supabase.from('trip_member_logs').insert({
         'trip_id': widget.tripId,
@@ -251,15 +197,13 @@ class _TripMapState extends State<TripMap> {
         'latitude': position.latitude,
         'longitude': position.longitude,
       });
-
-      debugPrint("=== Location logged successfully! ===");
+      debugPrint("Location logged successfully.");
     } catch (e, stack) {
       debugPrint("ERROR in _logUserLocation: $e");
-      debugPrint("STACK: $stack");
+      debugPrint("$stack");
     }
   }
 
-  // --- Helpers ---
   String _getDistance(double friendLat, double friendLng) {
     if (_myPosition == null) return "";
     final meters = Geolocator.distanceBetween(
@@ -289,9 +233,7 @@ class _TripMapState extends State<TripMap> {
   String _formatPrice(dynamic price) {
     if (price == null ||
         price.toString() == '0' ||
-        price.toString().isEmpty) {
-      return "Free";
-    }
+        price.toString().isEmpty) return "Free";
     return "RM ${price.toString()}";
   }
 
@@ -315,7 +257,6 @@ class _TripMapState extends State<TripMap> {
     _mapController.move(_mapController.camera.center, newZoom);
   }
 
-  // --- Build ---
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -344,7 +285,7 @@ class _TripMapState extends State<TripMap> {
                 ),
                 MarkerLayer(
                   markers: [
-                    // Trip Place Markers (Blue Pins)
+                    // Trip Place Markers
                     ..._locations.map((item) {
                       final locationData = item['locations'];
                       if (locationData == null) return null;
@@ -360,7 +301,8 @@ class _TripMapState extends State<TripMap> {
                         height: 40,
                         child: GestureDetector(
                           onTap: () => setState(() {
-                            _selectedLocation = locationData;
+                            // Store full locationData for navigation
+                            _selectedLocation = Map<String, dynamic>.from(locationData);
                             _selectedMember = null;
                           }),
                           child: const Icon(
@@ -395,7 +337,8 @@ class _TripMapState extends State<TripMap> {
                               child: Container(
                                 padding:
                                 const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
+                                    horizontal: 6,
+                                    vertical: 2),
                                 decoration: BoxDecoration(
                                   color: Colors.blue,
                                   borderRadius:
@@ -420,6 +363,7 @@ class _TripMapState extends State<TripMap> {
                       final name =
                           log['name'] ?? log['username'] ?? 'Friend';
                       final firstName = name.split(' ').first;
+                      final avatarUrl = log['avatar_url'];
 
                       return Marker(
                         point: LatLng(
@@ -440,13 +384,19 @@ class _TripMapState extends State<TripMap> {
                               CircleAvatar(
                                 radius: 16,
                                 backgroundColor: Colors.green,
-                                child: Text(
+                                backgroundImage: avatarUrl != null
+                                    ? NetworkImage(avatarUrl)
+                                    : null,
+                                child: avatarUrl == null
+                                    ? Text(
                                   firstName[0].toUpperCase(),
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight:
+                                    FontWeight.bold,
                                   ),
-                                ),
+                                )
+                                    : null,
                               ),
                               Positioned(
                                 top: -18,
@@ -482,15 +432,27 @@ class _TripMapState extends State<TripMap> {
           ),
 
           // 2. Back Button
+          // Temporary test button — remove after testing
           Positioned(
             top: 40,
-            left: 10,
+            right: 60,
             child: CircleAvatar(
-              backgroundColor: Colors.white,
+              backgroundColor: Colors.orange,
               child: IconButton(
-                icon: const Icon(Icons.arrow_back,
-                    color: Colors.black),
-                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.add_location, color: Colors.white),
+                onPressed: () async {
+                  // Insert a fake member location for testing
+                  await _supabase.from('trip_member_logs').insert({
+                    'trip_id': widget.tripId,
+                    'user_id': 2, // use a different user id than current
+                    'latitude': 5.4164,
+                    'longitude': 100.3327,
+                  });
+                  _fetchMemberLocations();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Test location inserted!")),
+                  );
+                },
               ),
             ),
           ),
@@ -540,14 +502,103 @@ class _TripMapState extends State<TripMap> {
     );
   }
 
-  // --- Friend Card ---
-  Widget _buildFriendCard(Map<String, dynamic> user) {
-    final name = user['name'] ?? user['username'] ?? 'Friend';
-    final username = user['username'] ?? '';
-    final lat = user['latitude'] as double;
-    final lng = user['longitude'] as double;
+  // ── Place Card — View Details navigates to LocationDetailScreen ──
+  Widget _buildPlaceCard(Map<String, dynamic> location) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            location['location_name'] ?? "Unknown",
+            style: const TextStyle(
+                fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          // Address
+          if ((location['address'] ?? '').toString().isNotEmpty)
+            Row(
+              children: [
+                const Icon(Icons.location_on,
+                    size: 16, color: Colors.redAccent),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    location['address'],
+                    style: const TextStyle(
+                        fontSize: 13, color: Colors.black54),
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 6),
+          // Hours
+          Row(
+            children: [
+              const Icon(Icons.schedule, size: 16, color: Colors.blueGrey),
+              const SizedBox(width: 5),
+              Text(
+                "Open: ${_formatTime(location['open_time'])} – ${_formatTime(location['closed_time'])}",
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          // Price
+          Row(
+            children: [
+              const Icon(Icons.attach_money,
+                  size: 16, color: Colors.blueGrey),
+              const SizedBox(width: 5),
+              Text(
+                "Price: ${_formatPrice(location['price_range'])}",
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // View Details button → LocationDetailScreen
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        LocationDetailScreen(location: location),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xff1a4d8c),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text("View Details"),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Friend Card ──────────────────────────────────────────────────
+  Widget _buildFriendCard(Map<String, dynamic> member) {
+    final name = member['name'] ?? member['username'] ?? 'Friend';
+    final username = member['username'] ?? '';
+    final lat = member['latitude'] as double;
+    final lng = member['longitude'] as double;
     final distance = _getDistance(lat, lng);
-    final lastUpdated = _getLastUpdated(user['created_at']);
+    final lastUpdated = _getLastUpdated(member['created_at']);
     final firstName = name.split(' ').first;
 
     return Container(
@@ -555,15 +606,12 @@ class _TripMapState extends State<TripMap> {
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        boxShadow: [
-          BoxShadow(color: Colors.black12, blurRadius: 10)
-        ],
+        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Header: avatar + name + distance
           Row(
             children: [
               CircleAvatar(
@@ -591,26 +639,19 @@ class _TripMapState extends State<TripMap> {
                       ),
                     ),
                     if (username.isNotEmpty)
-                      Text(
-                        "@$username",
-                        style: const TextStyle(
-                            color: Colors.grey, fontSize: 13),
-                      ),
+                      Text("@$username",
+                          style: const TextStyle(
+                              color: Colors.grey, fontSize: 13)),
                     if (distance.isNotEmpty)
-                      Text(
-                        distance,
-                        style: const TextStyle(
-                            color: Colors.blue, fontSize: 13),
-                      ),
+                      Text(distance,
+                          style: const TextStyle(
+                              color: Colors.blue, fontSize: 13)),
                   ],
                 ),
               ),
             ],
           ),
-
           const SizedBox(height: 16),
-
-          // Last Updated box
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -625,86 +666,16 @@ class _TripMapState extends State<TripMap> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      "Last Updated",
-                      style:
-                      TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                    Text(
-                      lastUpdated,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                    const Text("Last Updated",
+                        style: TextStyle(
+                            fontSize: 11, color: Colors.grey)),
+                    Text(lastUpdated,
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500)),
                   ],
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Place Card ---
-  Widget _buildPlaceCard(Map<String, dynamic> location) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        boxShadow: [
-          BoxShadow(color: Colors.black12, blurRadius: 10)
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            location['location_name'] ?? "Unknown",
-            style: const TextStyle(
-                fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Icons.location_on, size: 16),
-              const SizedBox(width: 5),
-              Expanded(
-                  child: Text(location['address'] ?? "No address")),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              const Icon(Icons.schedule, size: 16),
-              const SizedBox(width: 5),
-              Text(
-                "Open: ${_formatTime(location['open_time'])} - ${_formatTime(location['closed_time'])}",
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              const Icon(Icons.attach_money, size: 16),
-              const SizedBox(width: 5),
-              Text(
-                  "Price: ${_formatPrice(location['price_range'])}"),
-            ],
-          ),
-          const SizedBox(height: 15),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xff1a4d8c),
-                foregroundColor: Colors.white,
-              ),
-              child: const Text("View Details"),
             ),
           ),
         ],

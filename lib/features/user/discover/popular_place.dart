@@ -3,9 +3,7 @@ import 'place_item.dart';
 
 export 'place_item.dart';
 
-// ─────────────────────────────────────────────
-// POPULAR PLACES SCREEN  (Image 4)
-// ─────────────────────────────────────────────
+
 
 class PopularPlacesScreen extends StatelessWidget {
   final String title;
@@ -62,9 +60,6 @@ class PopularPlacesScreen extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────
-// PLACE LIST TILE  — with border + shadow
-// ─────────────────────────────────────────────
 
 class _PlaceListTile extends StatelessWidget {
   final PlaceItem item;
@@ -92,7 +87,6 @@ class _PlaceListTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Thumbnail
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: item.imageUrl.isNotEmpty

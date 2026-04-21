@@ -1,7 +1,12 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:kakitravel/core/services/trip_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:kakitravel/features/user/discover/discover.dart';
+import 'package:kakitravel/features/user/discover/location_detail.dart';
+
+import '../trips/tripmap.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,6 +17,33 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String spendingFilter = "Overall";
+
+  List<Map<String, dynamic>> _homeLocations = [];
+  bool _locationsLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchHomeLocations();
+  }
+
+  Future<void> _fetchHomeLocations() async {
+    try {
+      final response = await Supabase.instance.client
+          .from('locations')
+          .select(
+          'id, location_name, description, location_pic, price_range, address, open_time, closed_time, cities(id, city_name), location_tags(interests(id, name, image))')
+          .limit(6);
+
+      setState(() {
+        _homeLocations = List<Map<String, dynamic>>.from(response);
+        _locationsLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Error fetching home locations: $e');
+      setState(() => _locationsLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +104,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 16),
 
                   // 4. Recommendation Cards
-                  _buildRecommendationCards(context, isUpcoming || isOngoing, excludeStateId: currentTrip?['state']),
+                  _locationsLoading
+                      ? const SizedBox(
+                    height: 210,
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                      : _buildLocationCards(context, _homeLocations),
 
                   // 5. Spendings Section (Only for Upcoming or Ongoing)
                   if (isUpcoming || isOngoing) _buildSpendingsSection(context),
@@ -225,7 +262,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _buildCircleIcon(Icons.list),
                   const SizedBox(width: 8),
-                  _buildCircleIcon(Icons.map),
+                  GestureDetector(
+                    onTap: () {
+                      final tripId = trip['id'];
+                      if (tripId != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => TripMap(tripId: tripId as int),
+                          ),
+                        );
+                      }
+                    },
+                    child: _buildCircleIcon(Icons.map),
+                  ),
                 ],
               ),
             ),
@@ -443,18 +493,22 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             isUpcoming ? "Places To Visit" : "Top Picks",
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  shadows: [
-                    Shadow(offset: const Offset(0, 1), blurRadius: 2, color: Colors.black.withValues(alpha: 0.1)),
-                  ],
+              color: Theme.of(context).colorScheme.primary,
+              shadows: [
+                Shadow(
+                  offset: const Offset(0, 1),
+                  blurRadius: 2,
+                  color: Colors.black.withValues(alpha: 0.1),
                 ),
+              ],
+            ),
           ),
           TextButton(
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const PlaceholderDetailScreen(title: "Recommendations"),
+                  builder: (_) => const DiscoverScreen(),
                 ),
               );
             },
@@ -479,7 +533,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
   Widget _buildRecommendationCards(BuildContext context, bool isUpcoming, {int? excludeStateId}) {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: isUpcoming 
@@ -510,7 +563,6 @@ class _HomeScreenState extends State<HomeScreen> {
               final item = items[index];
 
               if (isUpcoming) {
-                // Using dynamic data for the location card with city join
                 final cityName = item['cities'] != null ? item['cities']['city_name'] : 'City';
                 return _buildPlaceCard(
                   title: item['location_name'] ?? 'Location',
@@ -632,6 +684,158 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  Widget _buildLocationCards(
+      BuildContext context, List<Map<String, dynamic>> locations) {
+    if (locations.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Text('No locations available.',
+            style: TextStyle(color: Colors.grey)),
+      );
+    }
+
+    return SizedBox(
+      height: 210,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: locations.length,
+        itemBuilder: (context, i) {
+          final loc = locations[i];
+          final name = loc['location_name'] ?? '';
+          final city = loc['cities']?['city_name']?.toString() ?? '';
+          final pic = loc['location_pic']?.toString() ?? '';
+          final price =
+              double.tryParse(loc['price_range']?.toString() ?? '0') ?? 0;
+          final priceLabel = price == 0 ? 'Free' : 'RM ${price.toInt()}';
+
+          return GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => LocationDetailScreen(location: loc),
+              ),
+            ),
+            child: Container(
+              width: 155,
+              margin: const EdgeInsets.only(right: 12, bottom: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.07),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
+                    child: Stack(
+                      children: [
+                        pic.isNotEmpty
+                            ? Image.network(
+                          pic,
+                          width: 155,
+                          height: 115,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              _locationPlaceholder(),
+                        )
+                            : _locationPlaceholder(),
+
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.92),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.location_on,
+                                    size: 11, color: Colors.red),
+                                const SizedBox(width: 3),
+                                Text(
+                                  city.length > 8
+                                      ? '${city.substring(0, 7)}...'
+                                      : city,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: price == 0
+                                  ? Colors.green.shade600
+                                  : const Color(0xff1a4d8c),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              priceLabel,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _locationPlaceholder() => Container(
+    width: 155,
+    height: 115,
+    color: Colors.grey[200],
+    child: const Icon(Icons.image_not_supported, color: Colors.grey),
+  );
 
   Widget _buildSpendingsSection(BuildContext context) {
     // Data for "Overall" (Multiple trips)

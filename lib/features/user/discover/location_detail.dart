@@ -1,19 +1,48 @@
 import 'package:flutter/material.dart';
 
-/// Detail screen for a single location (used by Traveler Picks).
 class LocationDetailScreen extends StatelessWidget {
   final Map<String, dynamic> location;
 
   const LocationDetailScreen({super.key, required this.location});
 
+  String _formatTime(dynamic timeString) {
+    if (timeString == null || timeString.toString().isEmpty) return 'N/A';
+    try {
+      final parts = timeString.toString().split(':');
+      int hour = int.parse(parts[0]);
+      final minute = parts[1];
+      String period = hour >= 12 ? 'PM' : 'AM';
+      if (hour > 12) hour -= 12;
+      if (hour == 0) hour = 12;
+      return "$hour${minute == '00' ? '' : ':$minute'} $period";
+    } catch (e) {
+      return timeString.toString();
+    }
+  }
+
+  String _formatPrice(dynamic price) {
+    if (price == null ||
+        price.toString() == '0' ||
+        price.toString().isEmpty) {
+      return 'Free';
+    }
+    return 'RM ${double.tryParse(price.toString())?.toStringAsFixed(0) ?? price}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = location['location_name'] ?? 'Unknown Location';
-    final cityName = location['cities']?['city_name']?.toString() ?? 'No City';
-    final description = location['description'] ?? 'No description available.';
+    final cityName =
+        location['cities']?['city_name']?.toString() ?? 'No City';
+    final description =
+        location['description'] ?? 'No description available.';
     final imageUrl = location['location_pic']?.toString() ?? '';
+    final address = location['address']?.toString() ?? '';
+    final openTime = location['open_time'];
+    final closedTime = location['closed_time'];
+    final priceRange = location['price_range'];
+    final priceLabel = _formatPrice(priceRange);
 
-    // Build tag list from location_tags → interests
     final List<Map<String, dynamic>> tagDetails =
     (location['location_tags'] as List? ?? [])
         .map<Map<String, dynamic>>((entry) => {
@@ -27,7 +56,7 @@ class LocationDetailScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       body: CustomScrollView(
         slivers: [
-          // ── Hero image ──────────────────────────────
+          // Hero Image AppBar
           SliverAppBar(
             expandedHeight: 280,
             pinned: true,
@@ -67,19 +96,21 @@ class LocationDetailScreen extends StatelessWidget {
             ),
           ),
 
-          // ── Content ─────────────────────────────────
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Name
                   Text(name,
                       style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF1a4d8c))),
                   const SizedBox(height: 6),
+
+                  // City
                   Row(
                     children: [
                       const Icon(Icons.location_on,
@@ -93,6 +124,7 @@ class LocationDetailScreen extends StatelessWidget {
                     ],
                   ),
 
+                  // Tags
                   if (tagDetails.isNotEmpty) ...[
                     const SizedBox(height: 14),
                     Wrap(
@@ -100,8 +132,81 @@ class LocationDetailScreen extends StatelessWidget {
                       runSpacing: 6,
                       children: tagDetails
                           .map((t) => _TagChip(
-                          label: t['name']!, imageUrl: t['image']!))
+                          label: t['name']!,
+                          imageUrl: t['image']!))
                           .toList(),
+                    ),
+                  ],
+
+                  const SizedBox(height: 20),
+
+                  // ── Price + Hours row ──────────────────────
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _InfoCard(
+                          icon: Icons.attach_money_rounded,
+                          iconColor: priceLabel == 'Free'
+                              ? Colors.green
+                              : const Color(0xFF1a4d8c),
+                          label: 'Entry Fee',
+                          value: priceLabel,
+                          valueColor: priceLabel == 'Free'
+                              ? Colors.green
+                              : const Color(0xFF1a4d8c),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _InfoCard(
+                          icon: Icons.access_time_rounded,
+                          iconColor: const Color(0xFF1a4d8c),
+                          label: 'Hours',
+                          value:
+                          '${_formatTime(openTime)} – ${_formatTime(closedTime)}',
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // ── Address (full width) ───────────────────
+                  if (address.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.place_rounded,
+                              size: 18, color: Colors.redAccent),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                              children: [
+                                const Text('Address',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey,
+                                        fontWeight: FontWeight.w500)),
+                                const SizedBox(height: 3),
+                                Text(address,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.black87,
+                                        height: 1.4)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
 
@@ -115,11 +220,13 @@ class LocationDetailScreen extends StatelessWidget {
                       icon: const Icon(Icons.map_outlined, size: 18),
                       label: const Text('Plan a Trip',
                           style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w600)),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF1a4d8c),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding:
+                        const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                         elevation: 0,
@@ -131,6 +238,7 @@ class LocationDetailScreen extends StatelessWidget {
                   const Divider(),
                   const SizedBox(height: 16),
 
+                  // About
                   const Text('About',
                       style: TextStyle(
                           fontSize: 18, fontWeight: FontWeight.bold)),
@@ -152,6 +260,61 @@ class LocationDetailScreen extends StatelessWidget {
   }
 }
 
+// ─── Info Card ──────────────────────────────────────
+class _InfoCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  const _InfoCard({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: iconColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.w500)),
+                const SizedBox(height: 3),
+                Text(value,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: valueColor ?? Colors.black87)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Tag Chip ───────────────────────────────────────
 class _TagChip extends StatelessWidget {
   final String label;
   final String imageUrl;
@@ -175,7 +338,8 @@ class _TagChip extends StatelessWidget {
               child: Image.network(imageUrl,
                   width: 16,
                   height: 16,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  errorBuilder: (_, __, ___) =>
+                  const SizedBox.shrink()),
             ),
           Text(label,
               style: const TextStyle(

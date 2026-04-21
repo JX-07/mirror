@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kakitravel/features/user/discover/city_detail.dart';
 import 'package:kakitravel/features/user/discover/location_detail.dart';
 import 'package:kakitravel/features/user/discover/popular_place.dart';
+import 'package:kakitravel/features/user/discover/public_trip_detail.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -16,12 +17,14 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   List<Map<String, dynamic>> _allCities = [];
   List<Map<String, dynamic>> _allLocations = [];
+  List<Map<String, dynamic>> _allTrips = [];
   List<Map<String, dynamic>> _availableInterests = [];
   bool _isLoading = true;
 
-  // ── Applied filter state ────────────────────────────
   String _sortBy = 'Relevance';
   List<String> _selectedInterests = [];
+  double _budgetMin = 0;
+  double _budgetMax = 1000;
 
   @override
   void initState() {
@@ -44,16 +47,29 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       final locations = await Supabase.instance.client
           .from('locations')
           .select(
-          'id, location_name, description, location_pic, cities(id, city_name), location_tags(interests(id, name, image))');
+          'id, location_name, description, location_pic, price_range, address, open_time, closed_time, cities(id, city_name), location_tags(interests(id, name, image))');
 
       final interests = await Supabase.instance.client
           .from('interests')
           .select('id, name, image');
 
+      final trips = await Supabase.instance.client
+          .from('trip')
+          .select('id, title, trip_date, days, pax, likes, state, is_public, user(id, username)')
+          .eq('is_public', true);
+
+      double maxPrice = 1000;
+      for (final loc in locations) {
+        final pr = _parsePrice(loc['price_range']);
+        if (pr > maxPrice) maxPrice = pr;
+      }
+
       setState(() {
         _allCities = List<Map<String, dynamic>>.from(cities);
         _allLocations = List<Map<String, dynamic>>.from(locations);
+        _allTrips = List<Map<String, dynamic>>.from(trips);
         _availableInterests = List<Map<String, dynamic>>.from(interests);
+        _budgetMax = maxPrice;
         _isLoading = false;
       });
     } catch (e) {
@@ -62,21 +78,22 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
   }
 
-  // ── Filtered lists ──────────────────────────────────
+  double _parsePrice(dynamic val) {
+    if (val == null) return 0;
+    return double.tryParse(val.toString()) ?? 0;
+  }
+
   List<Map<String, dynamic>> get _filteredCities {
     final q = _searchController.text.toLowerCase();
     var list = _allCities
-        .where((c) =>
-        c['city_name'].toString().toLowerCase().contains(q))
+        .where((c) => c['city_name'].toString().toLowerCase().contains(q))
         .toList();
     if (_sortBy == 'A-Z') {
-      list.sort((a, b) => a['city_name']
-          .toString()
-          .compareTo(b['city_name'].toString()));
+      list.sort((a, b) =>
+          a['city_name'].toString().compareTo(b['city_name'].toString()));
     } else if (_sortBy == 'Z-A') {
-      list.sort((a, b) => b['city_name']
-          .toString()
-          .compareTo(a['city_name'].toString()));
+      list.sort((a, b) =>
+          b['city_name'].toString().compareTo(a['city_name'].toString()));
     }
     return list;
   }
@@ -84,28 +101,48 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   List<Map<String, dynamic>> get _filteredLocations {
     final q = _searchController.text.toLowerCase();
     return _allLocations.where((loc) {
-      final nameMatch = loc['location_name']
-          .toString()
-          .toLowerCase()
-          .contains(q);
+      final nameMatch =
+      loc['location_name'].toString().toLowerCase().contains(q);
       final interestMatch = _selectedInterests.isEmpty ||
-          (loc['location_tags'] as List? ?? []).any((t) =>
-              _selectedInterests
-                  .contains(t['interests']?['name']));
-      return nameMatch && interestMatch;
+          (loc['location_tags'] as List? ?? []).any(
+                  (t) => _selectedInterests.contains(t['interests']?['name']));
+      final price = _parsePrice(loc['price_range']);
+      final budgetMatch =
+          price == 0 || (price >= _budgetMin && price <= _budgetMax);
+      return nameMatch && interestMatch && budgetMatch;
     }).toList();
   }
 
-  // ── Open filter sheet ───────────────────────────────
+  List<Map<String, dynamic>> get _filteredTrips {
+    final q = _searchController.text.toLowerCase();
+    return _allTrips.where((trip) {
+      final nameMatch =
+          trip['title']?.toString().toLowerCase().contains(q) ?? false;
+      return nameMatch;
+    }).toList();
+  }
+
   void _showFilterSheet() async {
+    double maxPrice = 0;
+    for (final loc in _allLocations) {
+      final p = _parsePrice(loc['price_range']);
+      if (p > maxPrice) maxPrice = p;
+    }
+    if (maxPrice == 0) maxPrice = 1000;
+
     final result = await showModalBottomSheet<_FilterResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _FilterSheet(
         availableInterests: _availableInterests,
+        allLocations: _allLocations,
+        allCities: _allCities,
         initialSort: _sortBy,
         initialInterests: _selectedInterests,
+        initialBudgetMin: _budgetMin,
+        initialBudgetMax: _budgetMax,
+        maxPriceRange: maxPrice,
       ),
     );
 
@@ -113,16 +150,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       setState(() {
         _sortBy = result.sortBy;
         _selectedInterests = result.selectedInterests;
+        _budgetMin = result.budgetMin;
+        _budgetMax = result.budgetMax;
       });
     }
   }
 
-  // ── Build ───────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final topCities = _filteredCities.take(6).toList();
     final travelerPicks = _filteredLocations.take(6).toList();
-    final tripsForYou = _filteredCities.reversed.take(6).toList();
+    final tripsForYou = _filteredTrips.take(6).toList();
+
+    final bool hasActiveFilters =
+        _selectedInterests.isNotEmpty || _budgetMin > 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FA),
@@ -131,7 +172,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ? const Center(child: CircularProgressIndicator())
             : CustomScrollView(
           slivers: [
-            // ── Search + Filter ──────────────────
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -169,18 +209,18 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // Filter icon
                     GestureDetector(
                       onTap: _showFilterSheet,
                       child: Container(
                         width: 46,
                         height: 46,
                         decoration: BoxDecoration(
-                          color: _selectedInterests.isNotEmpty
+                          color: hasActiveFilters
                               ? const Color(0xff1a4d8c)
                               : Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border:
+                          Border.all(color: Colors.grey.shade200),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.05),
@@ -193,11 +233,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           alignment: Alignment.center,
                           children: [
                             Icon(Icons.tune_rounded,
-                                color: _selectedInterests.isNotEmpty
+                                color: hasActiveFilters
                                     ? Colors.white
                                     : Colors.grey[600],
                                 size: 20),
-                            if (_selectedInterests.isNotEmpty)
+                            if (hasActiveFilters)
                               Positioned(
                                 top: 6,
                                 right: 6,
@@ -218,7 +258,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
 
-            // ── Top Cities ───────────────────────
             SliverToBoxAdapter(
               child: _SectionHeader(
                 title: 'Top Cities',
@@ -231,8 +270,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           .map((c) => PlaceItem(
                         id: c['id'],
                         name: c['city_name'] ?? '',
-                        subtitle: c['states']
-                        ?['state_name']
+                        subtitle: c['states']?['state_name']
                             ?.toString() ??
                             '',
                         imageUrl:
@@ -269,7 +307,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
             const SliverToBoxAdapter(child: _SectionDivider()),
 
-            // ── Traveler Picks ───────────────────
             SliverToBoxAdapter(
               child: _SectionHeader(
                 title: 'Traveler Picks',
@@ -278,12 +315,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   MaterialPageRoute(
                     builder: (_) => PopularPlacesScreen(
                       title: 'Traveler Picks',
-                      items: _allLocations
+                      items: _filteredLocations
                           .map((loc) => PlaceItem(
                         id: loc['id'],
                         name: loc['location_name'] ?? '',
-                        subtitle: loc['cities']
-                        ?['city_name']
+                        subtitle: loc['cities']?['city_name']
                             ?.toString() ??
                             '',
                         imageUrl:
@@ -321,7 +357,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
             const SliverToBoxAdapter(child: _SectionDivider()),
 
-            // ── Trips For You ────────────────────
             SliverToBoxAdapter(
               child: _SectionHeader(
                 title: 'Trips For You',
@@ -330,17 +365,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   MaterialPageRoute(
                     builder: (_) => PopularPlacesScreen(
                       title: 'Trips For You',
-                      items: _allCities
-                          .map((c) => PlaceItem(
-                        id: c['id'],
-                        name: c['city_name'] ?? '',
-                        subtitle: c['states']
-                        ?['state_name']
-                            ?.toString() ??
-                            '',
-                        imageUrl:
-                        c['city_pic']?.toString() ?? '',
-                        rawData: c,
+                      items: _filteredTrips
+                          .map((t) => PlaceItem(
+                        id: t['id'],
+                        name: t['title'] ?? '',
+                        subtitle: t['user']?['username']
+                            ?.toString() !=
+                            null
+                            ? '@${t['user']['username']}'
+                            : '',
+                        imageUrl: '',
+                        rawData: t,
                       ))
                           .toList(),
                       onTap: (item) {
@@ -348,8 +383,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => CityDetailScreen(
-                                    city: item.rawData!)),
+                                builder: (_) => PublicTripDetailScreen(
+                                    trip: item.rawData!)),
                           );
                         }
                       },
@@ -359,12 +394,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               ),
             ),
             SliverToBoxAdapter(
-              child: _HorizontalCityList(
-                cities: tripsForYou,
-                onTap: (city) => Navigator.push(
+              child: _HorizontalTripList(
+                trips: tripsForYou,
+                onTap: (trip) => Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => CityDetailScreen(city: city)),
+                      builder: (_) =>
+                          PublicTripDetailScreen(trip: trip)),
                 ),
               ),
             ),
@@ -377,30 +413,39 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 }
 
-// ─────────────────────────────────────────────
-// FILTER RESULT  (returned from sheet)
-// ─────────────────────────────────────────────
-
 class _FilterResult {
   final String sortBy;
   final List<String> selectedInterests;
-  const _FilterResult({required this.sortBy, required this.selectedInterests});
-}
+  final double budgetMin;
+  final double budgetMax;
 
-// ─────────────────────────────────────────────
-// FILTER SHEET  — proper StatefulWidget so
-// setState() inside always rebuilds correctly
-// ─────────────────────────────────────────────
+  const _FilterResult({
+    required this.sortBy,
+    required this.selectedInterests,
+    required this.budgetMin,
+    required this.budgetMax,
+  });
+}
 
 class _FilterSheet extends StatefulWidget {
   final List<Map<String, dynamic>> availableInterests;
+  final List<Map<String, dynamic>> allLocations;
+  final List<Map<String, dynamic>> allCities;
   final String initialSort;
   final List<String> initialInterests;
+  final double initialBudgetMin;
+  final double initialBudgetMax;
+  final double maxPriceRange;
 
   const _FilterSheet({
     required this.availableInterests,
+    required this.allLocations,
+    required this.allCities,
     required this.initialSort,
     required this.initialInterests,
+    required this.initialBudgetMin,
+    required this.initialBudgetMax,
+    required this.maxPriceRange,
   });
 
   @override
@@ -414,53 +459,108 @@ class _FilterSheetState extends State<_FilterSheet> {
   late List<String> _interests;
   String _tab = 'All';
 
+  final TextEditingController _filterSearch = TextEditingController();
+  String _filterQuery = '';
+
   @override
   void initState() {
     super.initState();
     _sort = widget.initialSort;
-    _budgetMin = 0;
-    _budgetMax = 1000;
+    _budgetMin = widget.initialBudgetMin;
+    _budgetMax = widget.initialBudgetMax;
     _interests = List.from(widget.initialInterests);
+    _filterSearch.addListener(() {
+      setState(() => _filterQuery = _filterSearch.text.toLowerCase());
+    });
   }
+
+  @override
+  void dispose() {
+    _filterSearch.dispose();
+    super.dispose();
+  }
+
+  double _parsePrice(dynamic val) =>
+      double.tryParse(val?.toString() ?? '0') ?? 0;
 
   void _reset() {
     setState(() {
       _sort = 'Relevance';
       _budgetMin = 0;
-      _budgetMax = 1000;
+      _budgetMax = widget.maxPriceRange;
       _interests = [];
+      _filterSearch.clear();
+      _filterQuery = '';
+      _tab = 'All';
     });
   }
 
   void _apply() {
     Navigator.pop(
       context,
-      _FilterResult(sortBy: _sort, selectedInterests: _interests),
+      _FilterResult(
+        sortBy: _sort,
+        selectedInterests: _interests,
+        budgetMin: _budgetMin,
+        budgetMax: _budgetMax,
+      ),
     );
+  }
+
+  List<Map<String, dynamic>> get _previewLocations {
+    return widget.allLocations.where((loc) {
+      final nameMatch = loc['location_name']
+          .toString()
+          .toLowerCase()
+          .contains(_filterQuery);
+      final interestMatch = _interests.isEmpty ||
+          (loc['location_tags'] as List? ?? [])
+              .any((t) => _interests.contains(t['interests']?['name']));
+      final price = _parsePrice(loc['price_range']);
+      final budgetMatch =
+          price == 0 || (price >= _budgetMin && price <= _budgetMax);
+      return nameMatch && interestMatch && budgetMatch;
+    }).toList();
+  }
+
+  List<Map<String, dynamic>> get _previewCities {
+    return widget.allCities
+        .where((c) =>
+        c['city_name'].toString().toLowerCase().contains(_filterQuery))
+        .toList();
+  }
+
+  List<Map<String, dynamic>> get _visibleInterests {
+    if (_filterQuery.isEmpty) return widget.availableInterests;
+    return widget.availableInterests
+        .where((i) =>
+        i['name'].toString().toLowerCase().contains(_filterQuery))
+        .toList();
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: MediaQuery.of(context).size.height * 0.88,
+      height: MediaQuery.of(context).size.height * 0.90,
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 12),
-          // Handle bar
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2)),
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2)),
+            ),
           ),
           const SizedBox(height: 12),
 
-          // Header row
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
@@ -480,27 +580,36 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
           ),
 
-          // Fake search bar
           Padding(
             padding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             child: TextField(
-              readOnly: true,
+              controller: _filterSearch,
               decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search, color: Colors.grey[400]),
-                hintText: 'Search',
-                hintStyle: TextStyle(color: Colors.grey[400]),
+                hintText: 'Search locations, interests...',
+                hintStyle:
+                TextStyle(color: Colors.grey[400], fontSize: 14),
                 filled: true,
                 fillColor: Colors.grey[100],
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none),
+                suffixIcon: _filterQuery.isNotEmpty
+                    ? IconButton(
+                  icon: const Icon(Icons.close,
+                      size: 18, color: Colors.grey),
+                  onPressed: () {
+                    _filterSearch.clear();
+                    setState(() => _filterQuery = '');
+                  },
+                )
+                    : null,
               ),
             ),
           ),
 
-          // Tabs
           Padding(
             padding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -539,151 +648,17 @@ class _FilterSheetState extends State<_FilterSheet> {
 
           const Divider(height: 1),
 
-          // Scrollable body
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Sort By
-                  const Text('Sort By',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15)),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _sort,
-                        isExpanded: true,
-                        icon: const Icon(Icons.keyboard_arrow_down,
-                            color: Color(0xff1a4d8c)),
-                        items: [
-                          'Relevance',
-                          'A-Z',
-                          'Z-A',
-                          'Most Popular'
-                        ]
-                            .map((s) => DropdownMenuItem(
-                            value: s, child: Text(s)))
-                            .toList(),
-                        onChanged: (val) =>
-                            setState(() => _sort = val!),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Budget Range
-                  const Text('Budget Range',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15)),
-                  const SizedBox(height: 10),
-                  RangeSlider(
-                    values: RangeValues(_budgetMin, _budgetMax),
-                    min: 0,
-                    max: 1000,
-                    activeColor: const Color(0xff1a4d8c),
-                    inactiveColor: Colors.grey[200],
-                    onChanged: (vals) => setState(() {
-                      _budgetMin = vals.start;
-                      _budgetMax = vals.end;
-                    }),
-                  ),
-                  Row(
-                    children: [
-                      _BudgetBox(label: 'RM', value: _budgetMin.toInt()),
-                      const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('—')),
-                      _BudgetBox(label: 'RM', value: _budgetMax.toInt()),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Interests
-                  const Text('Interests',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15)),
-                  const SizedBox(height: 12),
-                  widget.availableInterests.isEmpty
-                      ? Text('No interests loaded.',
-                      style: TextStyle(color: Colors.grey[400]))
-                      : Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children:
-                    widget.availableInterests.map((interest) {
-                      final name = interest['name'] as String;
-                      final img =
-                          interest['image']?.toString() ?? '';
-                      final isSel = _interests.contains(name);
-                      return GestureDetector(
-                        onTap: () => setState(() {
-                          if (isSel)
-                            _interests.remove(name);
-                          else
-                            _interests.add(name);
-                        }),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSel
-                                ? const Color(0xFFE8F0FA)
-                                : Colors.white,
-                            border: Border.all(
-                                color: isSel
-                                    ? const Color(0xff1a4d8c)
-                                    : Colors.grey.shade300),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (img.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                      right: 6),
-                                  child: Image.network(img,
-                                      width: 18,
-                                      height: 18,
-                                      errorBuilder: (_, __, ___) =>
-                                      const SizedBox.shrink()),
-                                ),
-                              Text(name,
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      color: isSel
-                                          ? const Color(0xff1a4d8c)
-                                          : Colors.black87,
-                                      fontWeight: isSel
-                                          ? FontWeight.w600
-                                          : FontWeight.normal)),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-
-                  const SizedBox(height: 30),
-                ],
-              ),
+              child: _tab == 'Locations'
+                  ? _buildLocationsTab()
+                  : _tab == 'Trips'
+                  ? _buildTripsTab()
+                  : _buildAllTab(),
             ),
           ),
 
-          // Apply button
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: SizedBox(
@@ -708,11 +683,371 @@ class _FilterSheetState extends State<_FilterSheet> {
       ),
     );
   }
+
+  Widget _buildAllTab() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSortBy(),
+        const SizedBox(height: 24),
+        _buildBudgetRange(),
+        const SizedBox(height: 24),
+        _buildInterests(),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildLocationsTab() {
+    final locs = _previewLocations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildBudgetRange(),
+        const SizedBox(height: 24),
+        _buildInterests(),
+        const SizedBox(height: 24),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Results',
+                style:
+                TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('${locs.length} locations',
+                style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (locs.isEmpty)
+          _emptyState('No locations match your filters.')
+        else
+          ...locs.take(5).map((loc) => _PreviewTile(
+            name: loc['location_name'] ?? '',
+            subtitle: loc['cities']?['city_name']?.toString() ?? '',
+            imageUrl: loc['location_pic']?.toString() ?? '',
+            badge: _priceLabel(loc['price_range']),
+          )),
+        if (locs.length > 5)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('+${locs.length - 5} more',
+                style: const TextStyle(
+                    color: Color(0xff1a4d8c), fontSize: 13)),
+          ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildTripsTab() {
+    final cities = _previewCities;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSortBy(),
+        const SizedBox(height: 24),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Results',
+                style:
+                TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('${cities.length} cities',
+                style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (cities.isEmpty)
+          _emptyState('No cities match your search.')
+        else
+          ...cities.take(5).map((c) => _PreviewTile(
+            name: c['city_name'] ?? '',
+            subtitle: c['states']?['state_name']?.toString() ?? '',
+            imageUrl: c['city_pic']?.toString() ?? '',
+          )),
+        if (cities.length > 5)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('+${cities.length - 5} more',
+                style: const TextStyle(
+                    color: Color(0xff1a4d8c), fontSize: 13)),
+          ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildSortBy() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Sort By',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        const SizedBox(height: 10),
+        Container(
+          padding:
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _sort,
+              isExpanded: true,
+              icon: const Icon(Icons.keyboard_arrow_down,
+                  color: Color(0xff1a4d8c)),
+              items: ['Relevance', 'A-Z', 'Z-A', 'Most Popular']
+                  .map((s) =>
+                  DropdownMenuItem(value: s, child: Text(s)))
+                  .toList(),
+              onChanged: (val) => setState(() => _sort = val!),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBudgetRange() {
+    final maxVal = widget.maxPriceRange;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Budget Range',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 15)),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F0FA),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                _budgetMin == 0
+                    ? 'Includes Free'
+                    : 'RM ${_budgetMin.toInt()} – RM ${_budgetMax.toInt()}',
+                style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xff1a4d8c),
+                    fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '0 = Free entry locations are always shown',
+          style: TextStyle(fontSize: 11, color: Colors.grey[400]),
+        ),
+        RangeSlider(
+          values: RangeValues(
+            _budgetMin.clamp(0, maxVal),
+            _budgetMax.clamp(0, maxVal),
+          ),
+          min: 0,
+          max: maxVal,
+          divisions: maxVal > 0 ? maxVal.toInt().clamp(1, 200) : 10,
+          activeColor: const Color(0xff1a4d8c),
+          inactiveColor: Colors.grey[200],
+          onChanged: (vals) => setState(() {
+            _budgetMin = vals.start;
+            _budgetMax = vals.end;
+          }),
+        ),
+        Row(
+          children: [
+            _BudgetBox(label: 'RM', value: _budgetMin.toInt()),
+            const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text('—')),
+            _BudgetBox(label: 'RM', value: _budgetMax.toInt()),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInterests() {
+    final visible = _visibleInterests;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Interests',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        const SizedBox(height: 12),
+        visible.isEmpty
+            ? Text('No interests match.',
+            style: TextStyle(color: Colors.grey[400]))
+            : Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: visible.map((interest) {
+            final name = interest['name'] as String;
+            final img = interest['image']?.toString() ?? '';
+            final isSel = _interests.contains(name);
+            return GestureDetector(
+              onTap: () => setState(() {
+                if (isSel)
+                  _interests.remove(name);
+                else
+                  _interests.add(name);
+              }),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSel
+                      ? const Color(0xFFE8F0FA)
+                      : Colors.white,
+                  border: Border.all(
+                      color: isSel
+                          ? const Color(0xff1a4d8c)
+                          : Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (img.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Image.network(img,
+                            width: 18,
+                            height: 18,
+                            errorBuilder: (_, __, ___) =>
+                            const SizedBox.shrink()),
+                      ),
+                    Text(name,
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: isSel
+                                ? const Color(0xff1a4d8c)
+                                : Colors.black87,
+                            fontWeight: isSel
+                                ? FontWeight.w600
+                                : FontWeight.normal)),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  String _priceLabel(dynamic val) {
+    final p = double.tryParse(val?.toString() ?? '0') ?? 0;
+    return p == 0 ? 'Free' : 'RM ${p.toInt()}';
+  }
+
+  Widget _emptyState(String msg) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 20),
+    child: Center(
+        child: Text(msg,
+            style: TextStyle(color: Colors.grey[400]))),
+  );
 }
 
-// ─────────────────────────────────────────────
-// SHARED HELPER WIDGETS
-// ─────────────────────────────────────────────
+class _PreviewTile extends StatelessWidget {
+  final String name;
+  final String subtitle;
+  final String imageUrl;
+  final String? badge;
+
+  const _PreviewTile({
+    required this.name,
+    required this.subtitle,
+    required this.imageUrl,
+    this.badge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2))
+        ],
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: imageUrl.isNotEmpty
+                ? Image.network(imageUrl,
+                width: 52,
+                height: 52,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _ph())
+                : _ph(),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13)),
+                if (subtitle.isNotEmpty)
+                  Text(subtitle,
+                      style:
+                      TextStyle(fontSize: 12, color: Colors.grey[500])),
+              ],
+            ),
+          ),
+          if (badge != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: badge == 'Free'
+                    ? Colors.green.shade50
+                    : const Color(0xFFE8F0FA),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(badge!,
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: badge == 'Free'
+                          ? Colors.green.shade700
+                          : const Color(0xff1a4d8c))),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _ph() => Container(
+      width: 52,
+      height: 52,
+      color: Colors.grey[200],
+      child: const Icon(Icons.image_not_supported,
+          color: Colors.grey, size: 18));
+}
 
 class _BudgetBox extends StatelessWidget {
   final String label;
@@ -727,11 +1062,12 @@ class _BudgetBox extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade300),
           borderRadius: BorderRadius.circular(10)),
       child: Row(children: [
-        Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+        Text(label,
+            style: TextStyle(color: Colors.grey[600], fontSize: 13)),
         const SizedBox(width: 8),
         Text('$value',
-            style:
-            const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            style: const TextStyle(
+                fontWeight: FontWeight.bold, fontSize: 14)),
       ]),
     );
   }
@@ -763,7 +1099,8 @@ class _SectionHeader extends StatelessWidget {
                       color: Color(0xFF1a4d8c),
                       fontWeight: FontWeight.w500)),
               SizedBox(width: 2),
-              Icon(Icons.arrow_forward, size: 14, color: Color(0xFF1a4d8c)),
+              Icon(Icons.arrow_forward,
+                  size: 14, color: Color(0xFF1a4d8c)),
             ]),
           ),
         ],
@@ -783,10 +1120,6 @@ class _SectionDivider extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────
-// HORIZONTAL CITY LIST  — with shadow + border
-// ─────────────────────────────────────────────
 
 class _HorizontalCityList extends StatelessWidget {
   final List<Map<String, dynamic>> cities;
@@ -889,10 +1222,6 @@ class _HorizontalCityList extends StatelessWidget {
       child: const Icon(Icons.image_not_supported, color: Colors.grey));
 }
 
-// ─────────────────────────────────────────────
-// HORIZONTAL LOCATION LIST  — with shadow + border + onTap
-// ─────────────────────────────────────────────
-
 class _HorizontalLocationList extends StatelessWidget {
   final List<Map<String, dynamic>> locations;
   final void Function(Map<String, dynamic>) onTap;
@@ -912,7 +1241,7 @@ class _HorizontalLocationList extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: 195,
+      height: 210,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -922,6 +1251,9 @@ class _HorizontalLocationList extends StatelessWidget {
           final name = loc['location_name'] ?? '';
           final city = loc['cities']?['city_name']?.toString() ?? '';
           final pic = loc['location_pic']?.toString() ?? '';
+          final price =
+              double.tryParse(loc['price_range']?.toString() ?? '0') ?? 0;
+          final priceLabel = price == 0 ? 'Free' : 'RM ${price.toInt()}';
 
           return GestureDetector(
             onTap: () => onTap(loc),
@@ -951,12 +1283,11 @@ class _HorizontalLocationList extends StatelessWidget {
                         pic.isNotEmpty
                             ? Image.network(pic,
                             width: 155,
-                            height: 120,
+                            height: 115,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) =>
-                                _placeholder(155, 120))
-                            : _placeholder(155, 120),
-                        // City tag overlay
+                                _placeholder(155, 115))
+                            : _placeholder(155, 115),
                         Positioned(
                           top: 8,
                           left: 8,
@@ -982,6 +1313,25 @@ class _HorizontalLocationList extends StatelessWidget {
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: price == 0
+                                  ? Colors.green.shade600
+                                  : const Color(0xff1a4d8c),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(priceLabel,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ],
@@ -1011,4 +1361,163 @@ class _HorizontalLocationList extends StatelessWidget {
       height: h,
       color: Colors.grey[200],
       child: const Icon(Icons.image_not_supported, color: Colors.grey));
+}
+
+class _HorizontalTripList extends StatelessWidget {
+  final List<Map<String, dynamic>> trips;
+  final void Function(Map<String, dynamic>) onTap;
+
+  const _HorizontalTripList({
+    required this.trips,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (trips.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Text('No public trips available.',
+            style: TextStyle(color: Colors.grey)),
+      );
+    }
+    return SizedBox(
+      height: 175,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: trips.length,
+        itemBuilder: (context, i) {
+          final trip = trips[i];
+          final title = trip['title']?.toString() ?? 'Untitled';
+          final username = trip['user']?['username']?.toString() ?? '';
+          final days = trip['days']?.toString() ?? '?';
+          final pax = trip['pax']?.toString() ?? '?';
+          final likes = trip['likes'] ?? 0;
+
+          return GestureDetector(
+            onTap: () => onTap(trip),
+            child: Container(
+              width: 200,
+              margin: const EdgeInsets.only(right: 12, bottom: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.07),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F0FA),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.map_outlined,
+                              color: Color(0xFF1a4d8c), size: 18),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              if (username.isNotEmpty)
+                                Text(
+                                  '@$username',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey[500],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    const Divider(height: 1),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _TripStat(
+                          icon: Icons.calendar_today_outlined,
+                          label: '$days days',
+                        ),
+                        const SizedBox(width: 12),
+                        _TripStat(
+                          icon: Icons.people_outline,
+                          label: 'Pax $pax',
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.favorite,
+                            size: 12, color: Colors.redAccent),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$likes',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.redAccent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TripStat extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _TripStat({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: const Color(0xFF1a4d8c)),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            color: Color(0xFF1a4d8c),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
 }

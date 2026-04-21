@@ -69,7 +69,6 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
       backgroundColor: Colors.white,
       body: CustomScrollView(
         slivers: [
-          // ── Pinned hero ────────────────────────────
           SliverAppBar(
             expandedHeight: 280,
             pinned: true,
@@ -110,14 +109,13 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
             ),
           ),
 
-          // ── Body ──────────────────────────────────
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Name + state
+                  // Name and state
                   Text(cityName,
                       style: const TextStyle(
                           fontSize: 28,
@@ -283,7 +281,6 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
 
                     const SizedBox(height: 28),
 
-                    // ── Discover The Cities ─────────────
                     _SubHeader(title: 'Discover The Cities'),
                     const SizedBox(height: 12),
                     SizedBox(
@@ -402,7 +399,6 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
   }
 }
 
-// ── Helpers ───────────────────────────────────────────
 Widget _placeholder(double w, double h) => Container(
     width: w,
     height: h,
