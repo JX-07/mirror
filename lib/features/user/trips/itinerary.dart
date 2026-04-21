@@ -3,10 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:kakitravel/core/services/trip_service.dart';
 import 'package:kakitravel/features/user/trips/itinerary_widgets.dart';
+import 'package:kakitravel/features/user/trips/expenses.dart';
 import 'package:kakitravel/core/services/supabase_service.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/services/auth_service.dart' show AuthService;
 
 class Itinerary extends StatefulWidget {
   final int tripId;
@@ -37,6 +40,12 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
 
   int _selectedDay = 1;
   int _selectedTabIndex = 0;
+
+  double _totalSpent = 0.0;
+  List<Map<String, dynamic>> _allExpenses = [];
+  double _tripTotalExpense = 0; // Total for everyone
+  List<Map<String, dynamic>> _settlements = [];
+  bool _isTransactionsExpanded = true;
 
   @override
   void initState() {
@@ -100,9 +109,137 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
     ]);
   }
 
+
+  // Expenses
   Future<void> _fetchExpensesData() async {
-    debugPrint('Fetching expenses...');
+    try {
+      final response = await TripService.getTripExpenses(widget.tripId);
+      final expenses = response['details'] as List<Map<String, dynamic>>;
+      final tripTotal = response['total'] as double;
+
+      // Calculate Total Spent (for current user)
+      double myTotal = 0;
+      final currentUserId = AuthService.currentUserId;
+
+      for (var expense in expenses) {
+        final members = expense['expense_member'] as List;
+        for (var m in members) {
+          if (m['trip_member_info']?['user']?['id'].toString() == currentUserId) {
+            myTotal += (m['amount_pay'] ?? 0).toDouble();
+          }
+        }
+      }
+
+      // Calculate Settlements
+      Map<int, Map<String, dynamic>> netBalances = {};
+
+      // Get member ID for this trip
+      final myMember = _members.firstWhere((m) => m['user']?['id'].toString() == currentUserId, orElse: () => {});
+      final myMemberId = myMember['id'];
+
+      if (myMemberId != null) {
+        for (var expense in expenses) {
+          final int payerId = expense['paid_by'];
+          final List members = expense['expense_member'] as List;
+
+          if (payerId == myMemberId) {
+            // I paid, others owe me
+            for (var m in members) {
+              if (m['settled'] == true) continue;
+              final int targetMemberId = m['trip_member'];
+              if (targetMemberId != myMemberId) {
+                _updateBalance(netBalances, targetMemberId, (m['amount_pay'] ?? 0).toDouble(), m['trip_member_info']?['user']);
+              }
+            }
+          } else {
+            // Someone else paid, I or somebody will owe them
+            final mySplit = members.firstWhere((m) => m['trip_member'] == myMemberId, orElse: () => null);
+            if (mySplit != null && mySplit['settled'] != true) {
+              _updateBalance(netBalances, payerId, -(mySplit['amount_pay'] ?? 0).toDouble(), expense['paid_by_member']?['user']);
+            }
+          }
+        }
+      }
+
+      setState(() {
+        _allExpenses = expenses;
+        _totalSpent = myTotal;
+        _tripTotalExpense = tripTotal;
+        _settlements = netBalances.values.toList();
+      });
+    } catch (e) {
+      debugPrint('Error fetching expenses: $e');
+    }
   }
+
+  void _updateBalance(Map<int, Map<String, dynamic>> balances, int memberId, double amount, dynamic userInfo) {
+    if (!balances.containsKey(memberId)) {
+      balances[memberId] = {
+        'memberId': memberId,
+        'username': userInfo?['username'] ?? 'Unknown',
+        'profile_pic': userInfo?['profile_pic'],
+        'amount': 0.0,
+      };
+    }
+    balances[memberId]!['amount'] += (amount);
+  }
+
+  void _onAddExpense([Map<String, dynamic>? expenseData]) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddExpenseScreen(
+          tripId: widget.tripId,
+          members: _members,
+          expenseData: expenseData,
+        ),
+      ),
+    ).then((_) => _fetchExpensesData());
+  }
+
+  Future<void> _toggleSettled(int memberExpenseId, bool settled) async {
+    try {
+      await TripService.updateSettlementStatus(memberExpenseId, settled);
+      _fetchExpensesData();
+    } catch (e) {
+      debugPrint('Error toggling settlement: $e');
+    }
+  }
+
+  Future<void> _deleteExpense(int detailId) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Expense'),
+        content: const Text('Are you sure you want to delete this expense record? This will remove all associated settlement data as well.'),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')
+          ),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child:
+              Text('Delete',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)
+              ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await TripService.deleteExpense(detailId);
+      _fetchExpensesData();
+    } catch (e) {
+      debugPrint('Error deleting expense: $e');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+    }
+  }
+  // end Expenses
 
   Future<void> _fetchGallery() async {
     setState(() => _isGalleryLoading = true);
@@ -846,7 +983,20 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                 onViewAttachment: (place) { _showAttachmentViewer(place); },
                 onDeleteAttachment: _deleteAttachment,
               )
-                  : buildExpenses(context, totalSpent: 0.0, expenses: [], onAddExpense: () {}),
+                  : buildExpenses(
+                context,
+                mySpent: _totalSpent,
+                tripTotal: _tripTotalExpense,
+                expenses: _allExpenses,
+                settlements: _settlements,
+                isExpanded: _isTransactionsExpanded,
+                onToggleExpanded: () => setState(() => _isTransactionsExpanded = !_isTransactionsExpanded),
+                onAddExpense: _onAddExpense,
+                onEditExpense: (expense) => _onAddExpense(expense),
+                onToggleSettled: _toggleSettled,
+                onDeleteExpense: _deleteExpense,
+                currentUserId: AuthService.currentUserId ?? '',
+              ),
             ],
           ),
         ),

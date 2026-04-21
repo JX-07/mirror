@@ -256,7 +256,6 @@ Widget buildItinerary(BuildContext context, {
           else
             ...places.map((place) {
               final int index = places.indexOf(place);
-              final bool isLast = index == places.length - 1;
               final location = place['location'];
               final city = location?['cities'];
               final int placeId = place['id'] as int;
@@ -634,27 +633,375 @@ Widget _buildAttachmentSection(
 }
 
 Widget buildExpenses(BuildContext context, {
-  required double totalSpent,
+  required double mySpent,
+  required double tripTotal,
   required List<Map<String, dynamic>> expenses,
+  required List<Map<String, dynamic>> settlements,
+  required bool isExpanded,
+  required VoidCallback onToggleExpanded,
   required Function() onAddExpense,
+  required Function(Map<String, dynamic>) onEditExpense,
+  required Function(int, bool) onToggleSettled,
+  required Function(int) onDeleteExpense,
+  required String currentUserId,
 }) {
   return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 24,
     children: [
+      // Header Section
       Padding(
-        padding: const EdgeInsets.all(18.0),
+        padding: const EdgeInsets.all(20.0),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Total Spent', style: Theme.of(context).textTheme.headlineLarge),
-                Text('RM ${totalSpent.toStringAsFixed(2)}', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Total Spent',
+                  style: Theme.of(context).textTheme.headlineLarge
+                ),
+                Text(
+                  'RM ${mySpent.toStringAsFixed(2)}',
+                  style: Theme.of(context).textTheme.titleLarge
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Trip Total: RM ${tripTotal.toStringAsFixed(2)}',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey.shade600,
+                  ),
+                ),
               ],
+            ),
+            ElevatedButton.icon(
+              onPressed: onAddExpense,
+              label: const Text('Add'),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              style: ElevatedButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             ),
           ],
         ),
       ),
-      const Center(child: Text('Expenses details coming soon...')),
+
+      // Pending Settlements Card
+      if (settlements.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.grey.withAlpha(50)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(5),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                Text(
+                  'Pending Settlements',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                ...settlements.map((s) => _buildSettlementRow(context, s)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 24,
+                  children: [
+                    _buildLegendItem(context, Theme.of(context).colorScheme.error, 'You owe them'),
+                    _buildLegendItem(context, Theme.of(context).colorScheme.secondary, 'Who owes you'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
+      // Transactions Section
+      Column(
+        spacing: 12,
+        children: [
+          InkWell(
+            onTap: onToggleExpanded,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Transactions',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  AnimatedRotation(
+                    duration: const Duration(milliseconds: 200),
+                    turns: isExpanded ? 0 : -0.25, // -90 degrees
+                    child: const Icon(Icons.keyboard_arrow_down_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (isExpanded)
+            if (expenses.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40.0),
+                  child: Text('No transactions yet'),
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: expenses.length,
+                itemBuilder: (context, index) {
+                  return _buildTransactionCard(context, expenses[index], currentUserId, onEditExpense, onToggleSettled, onDeleteExpense);
+                },
+              ),
+        ],
+      ),
     ],
   );
+}
+
+Widget _buildSettlementRow(BuildContext context, Map<String, dynamic> settlement) {
+  final double amount = (settlement['amount'] ?? 0).toDouble();
+  final bool isNegative = amount < 0;
+  final color = isNegative ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.secondary;
+
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12.0),
+    child: Row(
+      spacing: 12,
+      children: [
+        CircleAvatar(
+          radius: 16,
+          backgroundImage: settlement['profile_pic'] != null
+              ? NetworkImage(settlement['profile_pic'])
+              : const AssetImage('assets/images/default_profile.png'),
+        ),
+        Expanded(
+          child: Text(
+            settlement['username'],
+            style: Theme.of(context).textTheme.headlineLarge,
+          ),
+        ),
+        Text(
+          '${isNegative ? '-' : '+'}RM ${amount.abs().toStringAsFixed(2)}',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: color,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildLegendItem(BuildContext context, Color color, String label) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      Container(
+        width: 16,
+        height: 4,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+      Text(
+        label,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Colors.grey.shade600,
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _buildTransactionCard(BuildContext context, Map<String, dynamic> expense, String currentUserId, Function(Map<String, dynamic>) onEditExpense, Function(int, bool) onToggleSettled, Function(int) onDeleteExpense) {
+  final String category = expense['paid_for'] ?? 'General';
+  final String name = expense['name'] ?? 'Expense';
+  final double totalAmount = (expense['amount'] ?? 0).toDouble();
+  final String payerName = expense['paid_by_member']?['user']?['username'] ?? 'Unknown';
+  final bool isMePayer = expense['paid_by_member']?['user']?['id'].toString() == currentUserId.toString();
+  
+  final List members = expense['expense_member'] ?? [];
+
+  return InkWell(
+    onTap: isMePayer ? () => onEditExpense(expense) : null,
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.onPrimary,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Icon(getCategoryIcon(category), size: 18),
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: Theme.of(context).textTheme.headlineLarge,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'RM ${totalAmount.toStringAsFixed(2)}',
+                style: Theme.of(context).textTheme.headlineLarge
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 20,
+            children: [
+              Text(
+                'Paid by $payerName${isMePayer ? ' (You)' : ''}',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              ...members.map((m) {
+                final userInfo = m['trip_member_info']?['user'];
+                final isMe = userInfo?['id'].toString() == currentUserId.toString();
+                final isPayer = m['trip_member'] == expense['paid_by'];
+                final double amount = (m['amount_pay'] ?? 0).toDouble();
+                
+                return Row(
+                  spacing: 12,
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundImage: userInfo?['profile_pic'] != null
+                          ? NetworkImage(userInfo?['profile_pic'])
+                          : const AssetImage('assets/images/default_profile.png'),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${userInfo?['username'] ?? 'User'}${isMe ? ' (You)' : ''}',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                    Text(
+                      'RM ${amount.toStringAsFixed(2)}',
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    if (!isPayer)
+                      GestureDetector(
+                        onTap: isMePayer ? () => onToggleSettled(m['id'], !(m['settled'] ?? false)) : null,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: (m['settled'] ?? false)
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.transparent,
+                            border: Border.all(
+                              color: (m['settled'] ?? false)
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.grey.shade300,
+                              width: 2,
+                            ),
+                          ),
+                          child: (m['settled'] ?? false)
+                              ? const Icon(Icons.check, size: 16, color: Colors.white)
+                              : null,
+                        ),
+                      ),
+                  ],
+                );
+              }),
+            ],
+          ),
+          if (isMePayer)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: Row(
+                  spacing: 16,
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => onEditExpense(expense),
+                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        label: const Text('Edit'),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                        onPressed: () => onDeleteExpense(expense['id']),
+                        icon: Icon(Icons.delete_rounded, color: Theme.of(context).colorScheme.error,)
+                    )
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+IconData getCategoryIcon(String category) {
+  switch (category) {
+    case 'Accommodation':
+      return Icons.hotel_rounded;
+    case 'Transports':
+      return Icons.directions_bus_rounded;
+    case 'Food':
+      return Icons.restaurant_rounded;
+    case 'Phone Bill':
+      return Icons.phone_android_rounded;
+    case 'Entertainment':
+      return Icons.sports_esports_rounded;
+    default:
+      return Icons.category_rounded;
+  }
 }

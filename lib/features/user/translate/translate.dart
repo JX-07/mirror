@@ -18,7 +18,7 @@ class TranslateScreen extends StatefulWidget {
 }
 
 class _TranslateScreenState extends State<TranslateScreen> {
-  String _sourceLanguage = 'English';
+  String _sourceLanguage = 'Auto Detect';
   String _targetLanguage = 'Malay';
   final TextEditingController _sourceController = TextEditingController();
   final TextEditingController _targetController = TextEditingController();
@@ -82,6 +82,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
       final List<IdentifiedLanguage> languages = await _languageIdentifier.identifyPossibleLanguages(text);
       if (languages.isNotEmpty) {
         final topLang = languages.first;
+
         final currentSourceCode = _getMLKitLangCode(_sourceLanguage);
 
         if (topLang.languageTag != currentSourceCode) {
@@ -127,7 +128,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
         setState(() => _isDownloadingModel = false);
       }
 
-      // Reuse or Create Translator
+      // Reuse (if downloaded) / Create Translator
       if (_onDeviceTranslator == null || _onDeviceTranslator!.sourceLanguage != sourceLang || _onDeviceTranslator!.targetLanguage != targetLang) {
         _onDeviceTranslator?.close();
         _onDeviceTranslator = OnDeviceTranslator(
@@ -226,7 +227,7 @@ class _TranslateScreenState extends State<TranslateScreen> {
     try {
       String langCode = _getLangCode(language);
 
-      // Check if language is available
+      // Check if language is available on the mobile device
       bool isAvailable = await _flutterTts.isLanguageAvailable(langCode);
       if (isAvailable) {
         await _flutterTts.setLanguage(langCode);
@@ -443,130 +444,136 @@ class _TranslateScreenState extends State<TranslateScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 80.0, 20.0, 40.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 25,
-            children: [
-              Text(
-                'Translate',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  shadows: [
-                    const Shadow(
-                      blurRadius: 1.2,
-                      offset: Offset(1.3, 1.4),
-                      color: Colors.black38,
-                    ),
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.opaque,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20.0, 80.0, 20.0, 40.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 25,
+              children: [
+                Text(
+                  'Translate',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    shadows: [
+                      const Shadow(
+                        blurRadius: 1.2,
+                        offset: Offset(1.3, 1.4),
+                        color: Colors.black38,
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  spacing: 12,
+                  children: [
+                    _buildTopButton('Text', Icons.text_fields_rounded),
+                    _buildTopButton('Conversation', Icons.chat_outlined),
                   ],
                 ),
-              ),
-              Row(
-                spacing: 12,
-                children: [
-                  _buildTopButton('Text', Icons.text_fields_rounded),
-                  _buildTopButton('Conversation', Icons.chat_outlined),
-                ],
-              ),
-              if (_activeTab == 'Text') ...[
-                Row(
-                  children: [
-                    _buildLanguageButton(_sourceLanguage, true),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: IconButton(
-                        icon: Icon(Icons.compare_arrows_rounded, color: Theme.of(context).colorScheme.primary),
-                        onPressed: _switchLanguages,
+                if (_activeTab == 'Text') ...[
+                  Row(
+                    children: [
+                      _buildLanguageButton(_sourceLanguage, true),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: IconButton(
+                          icon: Icon(Icons.compare_arrows_rounded, color: Theme.of(context).colorScheme.primary),
+                          onPressed: _switchLanguages,
+                        ),
+                      ),
+                      _buildLanguageButton(_targetLanguage, false),
+                    ],
+                  ),
+                  if (_detectedLanguageCode != null && _getLangNameFromCode(_detectedLanguageCode!) != null && _getLangNameFromCode(_detectedLanguageCode!) != _sourceLanguage)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer.withAlpha(50),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Theme.of(context).colorScheme.primary.withAlpha(50)),
+                      ),
+                      child: Row(
+                        spacing: 12,
+                        children: [
+                          Icon(Icons.info_outline, size: 20, color: Theme.of(context).colorScheme.primary),
+                          Expanded(
+                            child: Text(
+                              'Detected ${_getLangNameFromCode(_detectedLanguageCode!)}. Change original language?',
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final detectedName = _getLangNameFromCode(_detectedLanguageCode!)!;
+                              setState(() {
+                                if (detectedName == _targetLanguage) {
+                                  _sourceLanguage = _targetLanguage;
+                                  _targetLanguage = 'English';
+                                } else {
+                                  _sourceLanguage = detectedName;
+                                }
+                                _detectedLanguageCode = null;
+                              });
+                              _handleTranslationAndDetection();
+                            },
+                            child: Text(
+                              'Switch',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    _buildLanguageButton(_targetLanguage, false),
-                  ],
-                ),
-                if (_detectedLanguageCode != null && _getLangNameFromCode(_detectedLanguageCode!) != null && _getLangNameFromCode(_detectedLanguageCode!) != _sourceLanguage)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(50),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Theme.of(context).colorScheme.primary.withAlpha(50)),
-                    ),
-                    child: Row(
-                      spacing: 12,
-                      children: [
-                        Icon(Icons.info_outline, size: 20, color: Theme.of(context).colorScheme.primary),
-                        Expanded(
-                          child: Text(
-                            'Detected ${_getLangNameFromCode(_detectedLanguageCode!)}. Change original language?',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _sourceLanguage = _getLangNameFromCode(_detectedLanguageCode!)!;
-                              _detectedLanguageCode = null;
-                            });
-                            _handleTranslationAndDetection();
-                          },
-                          child: Text(
-                            'Switch',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  _buildTranslationBox(
+                    context,
+                    title: _sourceLanguage,
+                    controller: _sourceController,
+                    hint: 'Type here to start translating!',
+                    showClear: _showSourceClear,
+                    onClear: () => _sourceController.clear(),
+                    actions: [
+                      IconButton(
+                          onPressed: () => _speak(_sourceController.text, _sourceLanguage),
+                          icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
+                      ),
+                      IconButton(
+                          onPressed: () => _copyToClipboard(_sourceController.text),
+                          icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
+                      ),
+                    ],
                   ),
-                _buildTranslationBox(
-                  context,
-                  title: _sourceLanguage,
-                  controller: _sourceController,
-                  hint: 'Type here to start translating!',
-                  showClear: _showSourceClear,
-                  onClear: () => _sourceController.clear(),
-                  actions: [
-                    IconButton(
-                        onPressed: () => _speak(_sourceController.text, _sourceLanguage),
-                        icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
-                    ),
-                    IconButton(
-                        onPressed: () => _copyToClipboard(_sourceController.text),
-                        icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
-                    ),
-                  ],
-                ),
-                _buildTranslationBox(
-                  context,
-                  title: _targetLanguage,
-                  controller: _targetController,
-                  hint: 'Translated Text',
-                  isReadOnly: true,
-                  actions: [
-                    IconButton(
-                        onPressed: () => _speak(_targetController.text, _targetLanguage),
-                        icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
-                    ),
-                    IconButton(
-                        onPressed: () => _copyToClipboard(_targetController.text),
-                        icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
-                    ),
-                    IconButton(
-                        onPressed: () => _shareText(_targetController.text),
-                        icon: Icon(Icons.share_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
-                    ),
-                  ],
-                ),
-              ] else ...[
-                // REPLACE THIS PART WITH CONVERSATION !!
+                  _buildTranslationBox(
+                    context,
+                    title: _targetLanguage,
+                    controller: _targetController,
+                    hint: 'Translated Text',
+                    isReadOnly: true,
+                    actions: [
+                      IconButton(
+                          onPressed: () => _speak(_targetController.text, _targetLanguage),
+                          icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
+                      ),
+                      IconButton(
+                          onPressed: () => _copyToClipboard(_targetController.text),
+                          icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
+                      ),
+                      IconButton(
+                          onPressed: () => _shareText(_targetController.text),
+                          icon: Icon(Icons.share_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  // REPLACE THIS PART WITH CONVERSATION !!
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -608,15 +615,17 @@ class _TranslateScreenState extends State<TranslateScreen> {
               minLines: 3,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: (isReadOnly && (_isTranslating || _isDownloadingModel)) ? Colors.transparent : null,
+              ),
               decoration: InputDecoration(
-                hintText: hint,
+                hintText: (_isTranslating || _isDownloadingModel) ? null : hint,
                 hintStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.black54),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.only(right: 30),
               ),
             ),
-            if (isReadOnly && _targetPinyin.isNotEmpty && title.contains('Chinese'))
+            if (isReadOnly && _targetPinyin.isNotEmpty && title.contains('Chinese') && !(_isTranslating || _isDownloadingModel))
               Positioned(
                 bottom: 0,
                 left: 0,
