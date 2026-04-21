@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class LocationsInfo extends StatefulWidget {
@@ -78,11 +79,6 @@ class _LocationsInfoState extends State<LocationsInfo> {
             ),
             title: const Text(
               "Edit Location Info",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                color: Color(0xff1a4d8c),
-              ),
             ),
             content: SingleChildScrollView(
               child: Column(
@@ -100,7 +96,7 @@ class _LocationsInfoState extends State<LocationsInfo> {
                       enabledBorder: inputBorder,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
                   TextField(
                     controller: descController,
                     maxLines: 3,
@@ -112,7 +108,7 @@ class _LocationsInfoState extends State<LocationsInfo> {
                       enabledBorder: inputBorder,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
                   TextField(
                     controller: imgController,
                     decoration: InputDecoration(
@@ -125,13 +121,9 @@ class _LocationsInfoState extends State<LocationsInfo> {
                   ),
 
                   const SizedBox(height: 25),
-                  const Text(
+                  Text(
                     "Tags:",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Colors.blueGrey,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -162,21 +154,17 @@ class _LocationsInfoState extends State<LocationsInfo> {
                             const SizedBox(width: 8),
                             Text(
                               interest['name'],
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xff1a4d8c),
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                             const SizedBox(width: 8),
                             GestureDetector(
                               onTap: () => setDialogState(
                                 () => selectedInterestIds.remove(id),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.close,
                                 size: 16,
-                                color: Colors.red,
+                                color: Theme.of(context).colorScheme.error,
                               ),
                             ),
                           ],
@@ -185,14 +173,18 @@ class _LocationsInfoState extends State<LocationsInfo> {
                     }).toList(),
                   ),
 
-                  const Divider(height: 40),
-                  const Text(
+                  const SizedBox(height: 8),
+
+                  const Divider(
+                    indent: 0,
+                    endIndent: 0,
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
                     "Add/Remove Tags:",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Colors.blueGrey,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 10),
 
@@ -204,7 +196,7 @@ class _LocationsInfoState extends State<LocationsInfo> {
                       final isSelected = selectedInterestIds.contains(
                         interest['id'],
                       );
-                      return OutlinedButton.icon(
+                      return TextButton.icon(
                         onPressed: () {
                           setDialogState(() {
                             if (isSelected)
@@ -231,13 +223,10 @@ class _LocationsInfoState extends State<LocationsInfo> {
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: isSelected
-                              ? Colors.lightGreen.shade50
-                              : null,
                           side: BorderSide(
                             color: isSelected
-                                ? Colors.green
-                                : Colors.grey.shade300,
+                                ? Theme.of(context).colorScheme.secondary
+                                : Theme.of(context).colorScheme.outline,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
@@ -297,7 +286,7 @@ class _LocationsInfoState extends State<LocationsInfo> {
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xff1a4d8c),
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -322,7 +311,7 @@ class _LocationsInfoState extends State<LocationsInfo> {
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel")),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text("Delete", style: TextStyle(color: Colors.red)),
+            child: Text("Delete", style: TextStyle(color: Theme.of(context).colorScheme.error )),
           ),
         ],
       ),
@@ -352,39 +341,6 @@ class _LocationsInfoState extends State<LocationsInfo> {
       }
     }
   }
-
-  // Widget _buildRemovableTag(Map<String, String> tag, int interestId) {
-  //   return Container(
-  //     margin: const EdgeInsets.only(right: 8, bottom: 8),
-  //     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-  //     decoration: BoxDecoration(
-  //       color: Colors.blue.shade50,
-  //       borderRadius: BorderRadius.circular(20),
-  //       border: Border.all(color: Colors.blue.shade100),
-  //     ),
-  //     child: Row(
-  //       mainAxisSize: MainAxisSize.min,
-  //       children: [
-  //         // 1. Icon
-  //         Image.network(tag['image']!, width: 20, height: 20),
-  //         const SizedBox(width: 8),
-  //
-  //         // 2. Name
-  //         Text(
-  //           tag['name']!,
-  //           style: const TextStyle(fontWeight: FontWeight.w500),
-  //         ),
-  //         const SizedBox(width: 8),
-  //
-  //         // 3. Delete Button (X)
-  //         GestureDetector(
-  //           onTap: () => _deleteTagFromSupabase(interestId),
-  //           child: const Icon(Icons.close, size: 16, color: Colors.red),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
 
   Future<void> _deleteTagFromSupabase(int interestId) async {
     final idValue = widget.location['id'];
@@ -435,7 +391,12 @@ class _LocationsInfoState extends State<LocationsInfo> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xff1a4d8c)),
+        leading: IconButton(
+            onPressed: () {
+              context.pop();
+            },
+            icon: Icon(Icons.chevron_left_rounded)
+        ),
       ),
       extendBodyBehindAppBar: true,
       body: SingleChildScrollView(
@@ -445,10 +406,11 @@ class _LocationsInfoState extends State<LocationsInfo> {
             Image.network(
               imageUrl,
               width: double.infinity,
-              height: 350,
+              height: 260,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
-                height: 300,
+                height: 260,
+                width: double.infinity,
                 color: Colors.grey[200],
                 child: const Icon(
                   Icons.broken_image,
@@ -465,51 +427,28 @@ class _LocationsInfoState extends State<LocationsInfo> {
                 children: [
                   Text(
                     locationName,
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xff1a4d8c),
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge
                   ),
                   const SizedBox(height: 8),
                   Text(
                     cityName,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.blueGrey,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  const SizedBox(height: 20),
-                  const Divider(),
-                  const SizedBox(height: 20),
-                  const Text(
-                    "About",
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
                   Text(
                     description,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Colors.black87,
-                      height: 1.5,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
 
-                  SizedBox(height: 20),
-                  const Text(
+                  SizedBox(height: 24),
+                  Text(
                     'Tags:',
-                    style: TextStyle(
-                      color: Colors.blueGrey,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 8),
 
                   Wrap(
-                    spacing: 8, // Increased spacing for better touch targets
+                    spacing: 8,
                     runSpacing: 8,
                     children: tagDetails
                         .map(
@@ -544,11 +483,7 @@ class _LocationsInfoState extends State<LocationsInfo> {
                                 const SizedBox(width: 8),
                                 Text(
                                   tag['name']!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: Color(0xff1a4d8c),
-                                  ),
+                                  style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ],
                             ),
@@ -562,50 +497,23 @@ class _LocationsInfoState extends State<LocationsInfo> {
                   Row(
                     children: [
                       Expanded(
-                        child: Padding(
-                          padding: EdgeInsetsGeometry.symmetric(
-                            vertical: 10,
-                            horizontal: 5,
-                          ),
-                          child: ElevatedButton.icon(
-                            onPressed: _updateLocationInfo,
-                            label: Text("Edit"),
-                            icon: Icon(Icons.edit),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Color(0xff1a4d8c),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                          ),
+                        child: ElevatedButton.icon(
+                          onPressed: _updateLocationInfo,
+                          label: Text("Edit"),
+                          icon: Icon(Icons.edit),
                         ),
                       ),
 
-                      SizedBox(width: 5),
+                      SizedBox(width: 16),
 
-                      Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: SizedBox(
-                          width: 50,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: _deleteLocation,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black,
-                              elevation: 0,
-                              // padding: EdgeInsets.zero ensures the icon stays centered
-                              padding: EdgeInsets.zero,
-                              side: BorderSide(color: Colors.grey.shade300),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                            child: const Icon(Icons.delete),
-                          ),
+                      IconButton(
+                        onPressed: _deleteLocation,
+                        style: IconButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.error,
+                            padding: EdgeInsets.all(16),
+                            iconSize: 24
                         ),
+                        icon: const Icon(Icons.delete),
                       ),
                     ],
                   ),

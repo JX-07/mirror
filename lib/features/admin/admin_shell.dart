@@ -23,6 +23,7 @@ class AdminShell extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         leading: Builder(
           builder: (context) {
             return InkWell(
