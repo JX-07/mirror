@@ -33,17 +33,23 @@ class _LocationsState extends State<Locations> {
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _priceController = TextEditingController();
+
   bool _isUploading = false;
 
   @override
   void dispose() {
-    // Remove _animationController?.dispose(); // DELETE THIS LINE
     _nameController.dispose();
     _descController.dispose();
     _searchController.dispose(); // Add this
+    _addressController.dispose();
+    _priceController.dispose();
     _focusCity.dispose();
     _focusState.dispose();
     _focusDesc.dispose();
+    _focusAddr.dispose();
+    _focusPrice.dispose();
     super.dispose();
   }
 
@@ -51,7 +57,7 @@ class _LocationsState extends State<Locations> {
     final response = await Supabase.instance.client
         .from('locations')
         .select(
-      'id, location_name, description, location_pic, cities(id, city_name), location_tags(interests(name, image))',
+      'id, location_name, description, location_pic,address, price_range, cities(id, city_name), location_tags(interests(name, image))',
     );
     return List<Map<String, dynamic>>.from(response);
   }
@@ -106,6 +112,8 @@ class _LocationsState extends State<Locations> {
         'location_name': _nameController.text,
         'description': _descController.text,
         'location_pic': imageUrl, // Using the uploaded image URL
+        'address': _addressController.text, // Added field
+        'price_range': int.tryParse(_priceController.text) ?? 0,
         'City': _addLocationCityId,
       })
           .select('id')
@@ -176,6 +184,8 @@ class _LocationsState extends State<Locations> {
   final FocusNode _focusCity = FocusNode();
   final FocusNode _focusState = FocusNode();
   final FocusNode _focusDesc = FocusNode();
+  final FocusNode _focusAddr = FocusNode();
+  final FocusNode _focusPrice = FocusNode();
 
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
@@ -467,6 +477,58 @@ class _LocationsState extends State<Locations> {
                                                 if (value == null ||
                                                     value.isEmpty) {
                                                   return 'Please enter the location description';
+                                                }
+                                                return null;
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text("Address", style: Theme
+                                                .of(context)
+                                                .textTheme
+                                                .headlineMedium),
+                                            TextFormField(
+                                              maxLines: 3,
+                                              controller: _addressController,
+                                              decoration: InputDecoration(
+                                                hintText: _focusAddr.hasFocus
+                                                    ? ""
+                                                    : "Enter the address of the location",
+                                                contentPadding: const EdgeInsets
+                                                    .symmetric(vertical: 10,
+                                                    horizontal: 10),
+                                              ),
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
+                                                  return 'Please enter the address of the location';
+                                                }
+                                                return null;
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text("Price Range", style: Theme
+                                                .of(context)
+                                                .textTheme
+                                                .headlineMedium),
+                                            TextFormField(
+                                              maxLines: 3,
+                                              controller: _priceController,
+                                              decoration: InputDecoration(
+                                                hintText: _focusPrice.hasFocus
+                                                    ? ""
+                                                    : "Enter the max price range of the location (eg. 100, 0 for free)",
+                                                contentPadding: const EdgeInsets
+                                                    .symmetric(vertical: 10,
+                                                    horizontal: 10),
+                                              ),
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
+                                                  return 'Please enter the price range of the location';
                                                 }
                                                 return null;
                                               },

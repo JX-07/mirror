@@ -254,10 +254,6 @@ class _TranslateSpeechState extends State<TranslateSpeech> {
           const Spacer(),
           Row(
             children: [
-              IconButton(icon: const Icon(Icons.copy, size: 20, color: Colors.blueGrey), onPressed: () {}),
-              const SizedBox(width: 24),
-              IconButton(icon: const Icon(Icons.volume_up, size: 20, color: Colors.blueGrey), onPressed: () {}),
-              const Spacer(),
 
               IconButton(
                 style: IconButton.styleFrom(

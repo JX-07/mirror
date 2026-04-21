@@ -138,6 +138,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         availableInterests: _availableInterests,
         allLocations: _allLocations,
         allCities: _allCities,
+        allTrips: _allTrips,
         initialSort: _sortBy,
         initialInterests: _selectedInterests,
         initialBudgetMin: _budgetMin,
@@ -431,6 +432,7 @@ class _FilterSheet extends StatefulWidget {
   final List<Map<String, dynamic>> availableInterests;
   final List<Map<String, dynamic>> allLocations;
   final List<Map<String, dynamic>> allCities;
+  final List<Map<String, dynamic>> allTrips;
   final String initialSort;
   final List<String> initialInterests;
   final double initialBudgetMin;
@@ -441,6 +443,7 @@ class _FilterSheet extends StatefulWidget {
     required this.availableInterests,
     required this.allLocations,
     required this.allCities,
+    required this.allTrips,
     required this.initialSort,
     required this.initialInterests,
     required this.initialBudgetMin,
@@ -523,11 +526,26 @@ class _FilterSheetState extends State<_FilterSheet> {
     }).toList();
   }
 
-  List<Map<String, dynamic>> get _previewCities {
-    return widget.allCities
-        .where((c) =>
-        c['city_name'].toString().toLowerCase().contains(_filterQuery))
-        .toList();
+  List<Map<String, dynamic>> get _previewTrips {
+    var list = widget.allTrips.where((t) {
+      final nameMatch =
+          t['title']?.toString().toLowerCase().contains(_filterQuery) ?? true;
+      return nameMatch;
+    }).toList();
+
+    if (_sort == 'A-Z') {
+      list.sort((a, b) => (a['title'] ?? '')
+          .toString()
+          .compareTo((b['title'] ?? '').toString()));
+    } else if (_sort == 'Z-A') {
+      list.sort((a, b) => (b['title'] ?? '')
+          .toString()
+          .compareTo((a['title'] ?? '').toString()));
+    } else if (_sort == 'Most Popular') {
+      list.sort((a, b) => (b['likes'] ?? 0).compareTo(a['likes'] ?? 0));
+    }
+
+    return list;
   }
 
   List<Map<String, dynamic>> get _visibleInterests {
@@ -707,7 +725,6 @@ class _FilterSheetState extends State<_FilterSheet> {
         const SizedBox(height: 24),
         _buildInterests(),
         const SizedBox(height: 24),
-
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -741,36 +758,37 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   Widget _buildTripsTab() {
-    final cities = _previewCities;
+    final trips = _previewTrips;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSortBy(),
         const SizedBox(height: 24),
-
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text('Results',
                 style:
                 TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-            Text('${cities.length} cities',
+            Text('${trips.length} trips',
                 style: TextStyle(color: Colors.grey[500], fontSize: 13)),
           ],
         ),
         const SizedBox(height: 12),
-        if (cities.isEmpty)
-          _emptyState('No cities match your search.')
+        if (trips.isEmpty)
+          _emptyState('No public trips match your search.')
         else
-          ...cities.take(5).map((c) => _PreviewTile(
-            name: c['city_name'] ?? '',
-            subtitle: c['states']?['state_name']?.toString() ?? '',
-            imageUrl: c['city_pic']?.toString() ?? '',
+          ...trips.take(5).map((t) => _TripPreviewTile(
+            title: t['title'] ?? '',
+            username: t['user']?['username']?.toString() ?? '',
+            days: t['days']?.toString() ?? '?',
+            pax: t['pax']?.toString() ?? '?',
+            likes: t['likes'] ?? 0,
           )),
-        if (cities.length > 5)
+        if (trips.length > 5)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('+${cities.length - 5} more',
+            child: Text('+${trips.length - 5} more',
                 style: const TextStyle(
                     color: Color(0xff1a4d8c), fontSize: 13)),
           ),
@@ -958,6 +976,110 @@ class _FilterSheetState extends State<_FilterSheet> {
   );
 }
 
+class _TripPreviewTile extends StatelessWidget {
+  final String title;
+  final String username;
+  final String days;
+  final String pax;
+  final int likes;
+
+  const _TripPreviewTile({
+    required this.title,
+    required this.username,
+    required this.days,
+    required this.pax,
+    required this.likes,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2))
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F0FA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.map_outlined,
+                color: Color(0xFF1a4d8c), size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13)),
+                if (username.isNotEmpty)
+                  Text('@$username',
+                      style: TextStyle(
+                          fontSize: 11, color: Colors.grey[500])),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.calendar_today_outlined,
+                      size: 11, color: Colors.grey[500]),
+                  const SizedBox(width: 3),
+                  Text('$days days',
+                      style:
+                      TextStyle(fontSize: 11, color: Colors.grey[500])),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.people_outline,
+                      size: 11, color: Color(0xFF1a4d8c)),
+                  const SizedBox(width: 3),
+                  Text('Pax $pax',
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF1a4d8c))),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.favorite,
+                      size: 11, color: Colors.redAccent),
+                  const SizedBox(width: 3),
+                  Text('$likes',
+                      style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.redAccent,
+                          fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PreviewTile extends StatelessWidget {
   final String name;
   final String subtitle;
@@ -1011,8 +1133,8 @@ class _PreviewTile extends StatelessWidget {
                         fontWeight: FontWeight.w600, fontSize: 13)),
                 if (subtitle.isNotEmpty)
                   Text(subtitle,
-                      style:
-                      TextStyle(fontSize: 12, color: Colors.grey[500])),
+                      style: TextStyle(
+                          fontSize: 12, color: Colors.grey[500])),
               ],
             ),
           ),
