@@ -21,6 +21,7 @@ Widget buildItinerary(BuildContext context, {
   required Function(int) onAddAttachment,
   required Function(Map<String, dynamic>) onViewAttachment,
   required Function(Map<String, dynamic>) onDeleteAttachment,
+  bool isViewer = false,
 }) {
   return Padding(
     padding: const EdgeInsets.all(18),
@@ -32,8 +33,9 @@ Widget buildItinerary(BuildContext context, {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Gallery', style: Theme.of(context).textTheme.titleLarge),
-            ElevatedButton.icon(
-              onPressed: onAddGallery,
+            if (!isViewer)
+              ElevatedButton.icon(
+                onPressed: onAddGallery,
               label: const Text('Add'),
               icon: const Icon(Icons.add_rounded),
               style: ElevatedButton.styleFrom(
@@ -165,7 +167,7 @@ Widget buildItinerary(BuildContext context, {
                             width: 2,
                           ),
                         ),
-                        onPressed: onAddDay,
+                        onPressed: isViewer ? null : onAddDay,
                       ),
                     ),
                   );
@@ -189,7 +191,7 @@ Widget buildItinerary(BuildContext context, {
                             width: 2,
                           ),
                         ),
-                        onPressed: onAddDay,
+                        onPressed: isViewer ? null : onAddDay,
                       ),
                     ),
                   );
@@ -262,7 +264,7 @@ Widget buildItinerary(BuildContext context, {
 
               return Column(
                 children: [
-                  _buildTransportConnector(context, place, onTransportTap),
+                  _buildTransportConnector(context, place, onTransportTap, isViewer: isViewer),
                   SizedBox(height: 16),
                   IntrinsicHeight(
                     child: Row(
@@ -328,19 +330,20 @@ Widget buildItinerary(BuildContext context, {
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        TextButton(
-                                          onPressed: () => onDeletePlace(placeId),
-                                          style: ButtonStyle(
-                                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                              minimumSize: WidgetStatePropertyAll(Size.zero)
+                                        if (!isViewer)
+                                          TextButton(
+                                            onPressed: () => onDeletePlace(placeId),
+                                            style: ButtonStyle(
+                                                padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                minimumSize: WidgetStatePropertyAll(Size.zero)
+                                            ),
+                                            child: Icon(
+                                              Icons.delete_rounded,
+                                              size: 20,
+                                              color: Theme.of(context).colorScheme.error,
+                                            ),
                                           ),
-                                          child: Icon(
-                                            Icons.delete_rounded,
-                                            size: 20,
-                                            color: Theme.of(context).colorScheme.error,
-                                          ),
-                                        ),
                                       ],
                                     ),
                                     TextField(
@@ -354,6 +357,7 @@ Widget buildItinerary(BuildContext context, {
                                         isDense: true,
                                         contentPadding: EdgeInsets.zero,
                                       ),
+                                      readOnly: isViewer,
                                       onSubmitted: (value) => onRemarkUpdate(placeId, value),
                                     ),
                                     Row(
@@ -381,7 +385,7 @@ Widget buildItinerary(BuildContext context, {
                                               color: Theme.of(context).colorScheme.primary,
                                             ),
                                             InkWell(
-                                              onTap: () => onTimeTap(placeId),
+                                              onTap: isViewer ? null : () => onTimeTap(placeId),
                                               child: Container(
                                                 decoration: BoxDecoration(
                                                   color: Theme.of(context).colorScheme.outline.withAlpha(80),
@@ -400,7 +404,7 @@ Widget buildItinerary(BuildContext context, {
                                         ),
                                       ],
                                     ),
-                                    _buildAttachmentSection(context, place, placeId, onAddAttachment, onViewAttachment, onDeleteAttachment),
+                                    _buildAttachmentSection(context, place, placeId, onAddAttachment, onViewAttachment, onDeleteAttachment, isViewer: isViewer),
                                   ],
                                 ),
                               ],
@@ -417,7 +421,7 @@ Widget buildItinerary(BuildContext context, {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () => onAddPlace(selectedDay),
+              onPressed: isViewer ? null : () => onAddPlace(selectedDay),
               label: const Text('Add Place'),
               icon: const Icon(Icons.add_rounded),
               style: ElevatedButton.styleFrom(
@@ -432,7 +436,12 @@ Widget buildItinerary(BuildContext context, {
   );
 }
 
-Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> place, Function(Map<String, dynamic>) onTransportTap) {
+Widget _buildTransportConnector(
+    BuildContext context,
+    Map<String, dynamic> place,
+    Function(Map<String, dynamic>) onTransportTap, {
+      required bool isViewer,
+    }) {
   final String? transport = place['transport'] as String?;
   final String? dist = place['distance'] as String?;
   final String? time = place['travel_time'] as String?;
@@ -459,7 +468,7 @@ Widget _buildTransportConnector(BuildContext context, Map<String, dynamic> place
                 color: Theme.of(context).colorScheme.onPrimary,
               ),
               child: InkWell(
-                onTap: () => onTransportTap(place),
+                onTap: isViewer ? null : () => onTransportTap(place),
                 child: Column(
                   spacing: hasTransport ? 10 : 0,
                   children: [
@@ -542,13 +551,14 @@ Widget _buildAttachmentSection(
     Function(int) onAddAttachment,
     Function(Map<String, dynamic>) onViewAttachment,
     Function(Map<String, dynamic>) onDeleteAttachment,
+    {bool isViewer = false}
     ) {
   final hasAttachment = place['attachment'] != null;
   final attachmentName = place['attachment_name'] ?? 'Attachment';
 
   if (!hasAttachment) {
     return InkWell(
-      onTap: () => onAddAttachment(placeId),
+      onTap: isViewer ? null : () => onAddAttachment(placeId),
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.onPrimary,
@@ -619,15 +629,16 @@ Widget _buildAttachmentSection(
           ),
         ),
       ),
-      TextButton(
-        onPressed: () => onDeleteAttachment(place),
-        style: ButtonStyle(
-          padding: WidgetStatePropertyAll(EdgeInsets.zero),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          minimumSize: WidgetStatePropertyAll(Size.zero)
+      if (!isViewer)
+        TextButton(
+          onPressed: () => onDeleteAttachment(place),
+          style: ButtonStyle(
+            padding: WidgetStatePropertyAll(EdgeInsets.zero),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: WidgetStatePropertyAll(Size.zero)
+          ),
+          child: Icon(Icons.remove_rounded, color: Theme.of(context).colorScheme.error, size: 20),
         ),
-        child: Icon(Icons.remove_rounded, color: Theme.of(context).colorScheme.error, size: 20),
-      ),
     ],
   );
 }
@@ -644,6 +655,7 @@ Widget buildExpenses(BuildContext context, {
   required Function(int, bool) onToggleSettled,
   required Function(int) onDeleteExpense,
   required String currentUserId,
+  bool isViewer = false,
 }) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -675,18 +687,19 @@ Widget buildExpenses(BuildContext context, {
                 ),
               ],
             ),
-            ElevatedButton.icon(
-              onPressed: onAddExpense,
-              label: const Text('Add'),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              style: ElevatedButton.styleFrom(
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            if (!isViewer)
+              ElevatedButton.icon(
+                onPressed: onAddExpense,
+                label: const Text('Add'),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                style: ElevatedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -775,7 +788,7 @@ Widget buildExpenses(BuildContext context, {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 itemCount: expenses.length,
                 itemBuilder: (context, index) {
-                  return _buildTransactionCard(context, expenses[index], currentUserId, onEditExpense, onToggleSettled, onDeleteExpense);
+                  return _buildTransactionCard(context, expenses[index], currentUserId, onEditExpense, onToggleSettled, onDeleteExpense, isViewer: isViewer);
                 },
               ),
         ],
@@ -840,7 +853,7 @@ Widget _buildLegendItem(BuildContext context, Color color, String label) {
   );
 }
 
-Widget _buildTransactionCard(BuildContext context, Map<String, dynamic> expense, String currentUserId, Function(Map<String, dynamic>) onEditExpense, Function(int, bool) onToggleSettled, Function(int) onDeleteExpense) {
+Widget _buildTransactionCard(BuildContext context, Map<String, dynamic> expense, String currentUserId, Function(Map<String, dynamic>) onEditExpense, Function(int, bool) onToggleSettled, Function(int) onDeleteExpense, {bool isViewer = false}) {
   final String category = expense['paid_for'] ?? 'General';
   final String name = expense['name'] ?? 'Expense';
   final double totalAmount = (expense['amount'] ?? 0).toDouble();
@@ -850,7 +863,7 @@ Widget _buildTransactionCard(BuildContext context, Map<String, dynamic> expense,
   final List members = expense['expense_member'] ?? [];
 
   return InkWell(
-    onTap: isMePayer ? () => onEditExpense(expense) : null,
+    onTap: (isMePayer && !isViewer) ? () => onEditExpense(expense) : null,
     borderRadius: BorderRadius.circular(20),
     child: Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -926,7 +939,7 @@ Widget _buildTransactionCard(BuildContext context, Map<String, dynamic> expense,
                     ),
                     if (!isPayer)
                       GestureDetector(
-                        onTap: isMePayer ? () => onToggleSettled(m['id'], !(m['settled'] ?? false)) : null,
+                        onTap: (isMePayer && !isViewer) ? () => onToggleSettled(m['id'], !(m['settled'] ?? false)) : null,
                         child: Container(
                           width: 24,
                           height: 24,
@@ -952,7 +965,7 @@ Widget _buildTransactionCard(BuildContext context, Map<String, dynamic> expense,
               }),
             ],
           ),
-          if (isMePayer)
+          if (isMePayer && !isViewer)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: SizedBox(

@@ -46,6 +46,8 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
   double _tripTotalExpense = 0; // Total for everyone
   List<Map<String, dynamic>> _settlements = [];
   bool _isTransactionsExpanded = true;
+  String _userAccess = 'Viewer';
+  bool get _isViewer => _userAccess == 'Viewer';
 
   @override
   void initState() {
@@ -261,6 +263,15 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
       final response = await TripService.getMembers(widget.tripId);
       setState(() {
         _members = response;
+
+        // Determine current user's access level
+        final currentUserId = AuthService.currentUserId;
+        final myMember = response.firstWhere(
+              (m) => m['user']?['id'].toString() == currentUserId,
+          orElse: () => {},
+        );
+        _userAccess = myMember['access'] ?? 'Viewer';
+
         _isMembersLoading = false;
       });
     } catch (e) {
@@ -763,31 +774,32 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
           elevation: 0,
           leading: IconButton(
               onPressed: () => Navigator.pop(dialogContext),
-              icon: const Icon(Icons.chevron_left_rounded, color: Colors.white)
+              icon: const Icon(Icons.chevron_left_rounded)
           ),
           actions: [
-            IconButton(
-              onPressed: () async {
-                // 1. Confirm Delete
-                final confirm = await showDialog<bool>(
-                  context: dialogContext,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Delete Photo'),
-                    content: const Text('Are you sure you want to remove this photo from the gallery?'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error))
-                      ),
-                    ],
-                  ),
-                );
+            if (!_isViewer)
+              IconButton(
+                onPressed: () async {
+                  // 1. Confirm Delete
+                  final confirm = await showDialog<bool>(
+                    context: dialogContext,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Delete Photo'),
+                      content: const Text('Are you sure you want to remove this photo from the gallery?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error))
+                        ),
+                      ],
+                    ),
+                  );
 
-                if (confirm == true) {
-                  try {
-                    // 2. Call Service
-                    await TripService.deleteGalleryImage(item['id'], item['pic']);
+                  if (confirm == true) {
+                    try {
+                      // 2. Call Service
+                      await TripService.deleteGalleryImage(item['id'], item['pic']);
 
                     // 3. Close the Detail View
                     if (mounted) Navigator.pop(dialogContext);
@@ -886,13 +898,15 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                           IconButton(onPressed: () {
                             context.push('/itinerary/${widget.tripId}');
                           }, icon: const Icon(Icons.map_rounded)),
-                          IconButton(
-                            onPressed: () {
-                              context.push('/trip_public/${widget.tripId}');
-                            },
-                            icon: const Icon(Icons.public_rounded)
-                          ),
-                          IconButton(onPressed: _deleteTrip, icon: Icon(Icons.delete_rounded, color: Theme.of(context).colorScheme.error)),
+                          if (!_isViewer)
+                            IconButton(
+                              onPressed: () {
+                                context.push('/trip_public/${widget.tripId}');
+                              },
+                              icon: const Icon(Icons.public_rounded)
+                            ),
+                          if (!_isViewer)
+                            IconButton(onPressed: _deleteTrip, icon: Icon(Icons.delete_rounded, color: Theme.of(context).colorScheme.error)),
                         ],
                       ),
                       const Spacer(),
@@ -905,6 +919,7 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                             TextField(
                               controller: _titleController,
                               focusNode: _titleFocusNode,
+                              readOnly: _isViewer,
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, shadows: [BoxShadow(color: Colors.black.withAlpha(50), blurRadius: 2, offset: const Offset(1, 2))]),
                               decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero),
                               onSubmitted: (_) => _updateTitle(),
@@ -915,7 +930,7 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                                 Text('Start Date', style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: Colors.white, shadows: [BoxShadow(color: Colors.black.withAlpha(50), blurRadius: 2, offset: const Offset(1, 2))])),
                                 Expanded(
                                   child: InkWell(
-                                    onTap: _pickDate,
+                                    onTap: _isViewer ? null : _pickDate,
                                     child: Container(
                                       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: Colors.black87.withAlpha(80)),
                                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -959,14 +974,15 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                                     maxLines: 1,
                                   ),
                                 ),
-                                ElevatedButton.icon(
-                                  onPressed: () {
-                                    context.push('/manage_access/${widget.tripId}');
-                                  },
-                                  label: const Text('Manage'),
-                                  icon: const Icon(Icons.manage_accounts_rounded),
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Theme.of(context).colorScheme.primary, padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12)),
-                                ),
+                                if (!_isViewer)
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      context.push('/manage_access/${widget.tripId}');
+                                    },
+                                    label: const Text('Manage'),
+                                    icon: const Icon(Icons.manage_accounts_rounded),
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Theme.of(context).colorScheme.primary, padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12)),
+                                  ),
                               ],
                             ),
                           ],
@@ -1016,6 +1032,7 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                 onAddAttachment: _uploadAttachment,
                 onViewAttachment: (place) { _showAttachmentViewer(place); },
                 onDeleteAttachment: _deleteAttachment,
+                isViewer: _isViewer,
               )
                   : buildExpenses(
                 context,
@@ -1030,6 +1047,7 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                 onToggleSettled: _toggleSettled,
                 onDeleteExpense: _deleteExpense,
                 currentUserId: AuthService.currentUserId ?? '',
+                isViewer: _isViewer,
               ),
             ],
           ),

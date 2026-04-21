@@ -6,6 +6,7 @@ import 'package:kakitravel/features/user/profile/party.dart';
 import 'package:kakitravel/features/user/profile/preferences.dart';
 import 'package:kakitravel/features/user/profile/profile.dart';
 import 'package:kakitravel/features/user/profile/settings.dart';
+import 'package:kakitravel/features/user/translate/translate.dart';
 import 'package:kakitravel/features/user/translate/translate_speech.dart';
 import 'package:kakitravel/features/user/trips/itinerary.dart';
 import 'package:kakitravel/features/user/trips/manage_access.dart';
@@ -44,7 +45,7 @@ final appRouter = GoRouter(
       routes: [
         GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
         GoRoute(path: '/explore', builder: (context, state) => const DiscoverScreen()),
-        GoRoute(path: '/translate', builder: (context, state) => const TranslateSpeech()),
+        GoRoute(path: '/translate', builder: (context, state) => const TranslateScreen()),
         GoRoute(path: '/trips', builder: (context, state) => const Trips()),
         GoRoute(path: '/profile', builder: (context, state) => const Profile()),
       ],
