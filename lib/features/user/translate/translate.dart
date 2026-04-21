@@ -416,131 +416,129 @@ class _TranslateScreenState extends State<TranslateScreen> {
               spacing: 25,
               children: [
                 Text(
-                  Text(
-                    'Translate',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      shadows: [
-                        const Shadow(
-                          blurRadius: 1.2,
-                          offset: Offset(1.3, 1.4),
-                          color: Colors.black38,
+                  'Translate',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    shadows: [
+                      const Shadow(
+                        blurRadius: 1.2,
+                        offset: Offset(1.3, 1.4),
+                        color: Colors.black38,
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    context.push('/translate_speech');
+                  },
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12)
+                  ),
+                  label: Text('Conversation'),
+                  icon: Icon(Icons.chat_rounded),
+                ),
+                Row(
+                  children: [
+                    _buildLanguageButton(_sourceLanguage, true),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      child: IconButton(
+                        icon: Icon(Icons.compare_arrows_rounded, color: Theme.of(context).colorScheme.primary),
+                        onPressed: _switchLanguages,
+                      ),
+                    ),
+                    _buildLanguageButton(_targetLanguage, false),
+                  ],
+                ),
+                if (_detectedLanguageCode != null && _getLangNameFromCode(_detectedLanguageCode!) != null && _getLangNameFromCode(_detectedLanguageCode!) != _sourceLanguage)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer.withAlpha(50),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Theme.of(context).colorScheme.primary.withAlpha(50)),
+                    ),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        Icon(Icons.info_outline, size: 20, color: Theme.of(context).colorScheme.primary),
+                        Expanded(
+                          child: Text(
+                            'Detected ${_getLangNameFromCode(_detectedLanguageCode!)}. Change original language?',
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            final detectedName = _getLangNameFromCode(_detectedLanguageCode!)!;
+                            setState(() {
+                              if (detectedName == _targetLanguage) {
+                                _sourceLanguage = _targetLanguage;
+                                _targetLanguage = 'English';
+                              } else {
+                                _sourceLanguage = detectedName;
+                              }
+                              _detectedLanguageCode = null;
+                            });
+                            _handleTranslationAndDetection();
+                          },
+                          child: Text(
+                            'Switch',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      context.push('/translate_speech');
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 12)
+                _buildTranslationBox(
+                  context,
+                  title: _sourceLanguage,
+                  controller: _sourceController,
+                  hint: 'Type here to start translating!',
+                  showClear: _showSourceClear,
+                  onClear: () => _sourceController.clear(),
+                  actions: [
+                    IconButton(
+                        onPressed: () => _speak(_sourceController.text, _sourceLanguage),
+                        icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
                     ),
-                    label: Text('Conversation'),
-                    icon: Icon(Icons.chat_rounded),
-                  )
-                ],
-              ),
-                  Row(
-                    children: [
-                      _buildLanguageButton(_sourceLanguage, true),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                        child: IconButton(
-                          icon: Icon(Icons.compare_arrows_rounded, color: Theme.of(context).colorScheme.primary),
-                          onPressed: _switchLanguages,
-                        ),
-                      ),
-                      _buildLanguageButton(_targetLanguage, false),
-                    ],
-                  ),
-                  if (_detectedLanguageCode != null && _getLangNameFromCode(_detectedLanguageCode!) != null && _getLangNameFromCode(_detectedLanguageCode!) != _sourceLanguage)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer.withAlpha(50),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Theme.of(context).colorScheme.primary.withAlpha(50)),
-                      ),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          Icon(Icons.info_outline, size: 20, color: Theme.of(context).colorScheme.primary),
-                          Expanded(
-                            child: Text(
-                              'Detected ${_getLangNameFromCode(_detectedLanguageCode!)}. Change original language?',
-                              style: Theme.of(context).textTheme.bodyLarge,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              final detectedName = _getLangNameFromCode(_detectedLanguageCode!)!;
-                              setState(() {
-                                if (detectedName == _targetLanguage) {
-                                  _sourceLanguage = _targetLanguage;
-                                  _targetLanguage = 'English';
-                                } else {
-                                  _sourceLanguage = detectedName;
-                                }
-                                _detectedLanguageCode = null;
-                              });
-                              _handleTranslationAndDetection();
-                            },
-                            child: Text(
-                              'Switch',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    IconButton(
+                        onPressed: () => _copyToClipboard(_sourceController.text),
+                        icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
                     ),
-                  _buildTranslationBox(
-                    context,
-                    title: _sourceLanguage,
-                    controller: _sourceController,
-                    hint: 'Type here to start translating!',
-                    showClear: _showSourceClear,
-                    onClear: () => _sourceController.clear(),
-                    actions: [
-                      IconButton(
-                          onPressed: () => _speak(_sourceController.text, _sourceLanguage),
-                          icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
-                      ),
-                      IconButton(
-                          onPressed: () => _copyToClipboard(_sourceController.text),
-                          icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
-                      ),
-                    ],
-                  ),
-                  _buildTranslationBox(
-                    context,
-                    title: _targetLanguage,
-                    controller: _targetController,
-                    hint: 'Translated Text',
-                    isReadOnly: true,
-                    actions: [
-                      IconButton(
-                          onPressed: () => _speak(_targetController.text, _targetLanguage),
-                          icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
-                      ),
-                      IconButton(
-                          onPressed: () => _copyToClipboard(_targetController.text),
-                          icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
-                      ),
-                      IconButton(
-                          onPressed: () => _shareText(_targetController.text),
-                          icon: Icon(Icons.share_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                  ],
+                ),
+                _buildTranslationBox(
+                  context,
+                  title: _targetLanguage,
+                  controller: _targetController,
+                  hint: 'Translated Text',
+                  isReadOnly: true,
+                  actions: [
+                    IconButton(
+                        onPressed: () => _speak(_targetController.text, _targetLanguage),
+                        icon: Icon(Icons.volume_up_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
+                    ),
+                    IconButton(
+                        onPressed: () => _copyToClipboard(_targetController.text),
+                        icon: Icon(Icons.copy_rounded, size: 22, color: Theme.of(context).colorScheme.primary)
+                    ),
+                    IconButton(
+                        onPressed: () => _shareText(_targetController.text),
+                        icon: Icon(Icons.share_outlined, size: 22, color: Theme.of(context).colorScheme.primary)
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        );
-      }
+        ),
+      )
+    );
+  }
 
 
   Widget _buildTranslationBox(

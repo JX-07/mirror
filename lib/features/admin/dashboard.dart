@@ -224,15 +224,15 @@ class _DashboardState extends State<Dashboard> {
                     Text(
                       "Dashboard Overview",
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Text(
                       "Welcome Back!",
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                            color: Colors.black.withAlpha(100),
-                          ),
+                        color: Colors.black.withAlpha(100),
+                      ),
                     ),
                   ],
                 ),
