@@ -19,7 +19,7 @@ import 'package:kakitravel/features/user/welcome/sign_up.dart';
 import 'package:kakitravel/features/user/discover/discover.dart';
 import 'package:kakitravel/features/user/home/home.dart';
 import 'package:kakitravel/features/user/user_shell.dart';
-import 'package:kakitravel/features/user/translate/translate.dart';
+import 'package:kakitravel/features/user/translate/translate_speech.dart';
 import 'package:kakitravel/features/user/trips/join_trip.dart';
 
 // Admin Imports
@@ -44,7 +44,7 @@ final appRouter = GoRouter(
       routes: [
         GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
         GoRoute(path: '/explore', builder: (context, state) => const DiscoverScreen()),
-        GoRoute(path: '/translate', builder: (context, state) => const TranslateScreen()),
+        GoRoute(path: '/translate', builder: (context, state) => const TranslateSpeech()),
         GoRoute(path: '/trips', builder: (context, state) => const Trips()),
         GoRoute(path: '/profile', builder: (context, state) => const Profile()),
       ],

@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:kakitravel/features/user/trips/tripmap.dart';
 
 class Itinerary extends StatefulWidget {
   final int tripId;
@@ -747,7 +748,11 @@ class _ItineraryState extends State<Itinerary> with SingleTickerProviderStateMix
                             icon: const Icon(Icons.chevron_left_rounded)
                           ),
                           const Spacer(),
-                          IconButton(onPressed: () {}, icon: const Icon(Icons.map_rounded)),
+                          IconButton(onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(builder: (context) => TripMap(tripId: widget.tripId)),
+                            );
+                          }, icon: const Icon(Icons.map_rounded)),
                           IconButton(
                             onPressed: () {
                               context.push('/trip_public/${widget.tripId}');
