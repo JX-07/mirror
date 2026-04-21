@@ -35,83 +35,6 @@ class _TripPublicState extends State<TripPublic> {
     }
   }
 
-  Future<void> _addGalleryPhoto() async {
-    final places = _tripData?['places'] as List?;
-    if (places == null || places.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add at least one place to the itinerary first.')),
-      );
-      return;
-    }
-
-    final ImagePicker picker = ImagePicker();
-    final XFile? pickedFile = await showModalBottomSheet<XFile?>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_rounded),
-              title: const Text('Gallery'),
-              onTap: () async {
-                final file = await picker.pickImage(source: ImageSource.gallery);
-                if (mounted) Navigator.pop(context, file);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_rounded),
-              title: const Text('Camera'),
-              onTap: () async {
-                final file = await picker.pickImage(source: ImageSource.camera);
-                if (mounted) Navigator.pop(context, file);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (pickedFile == null) return;
-
-    Map<String, dynamic>? selectedPlace;
-    if (places.length == 1) {
-      selectedPlace = places.first as Map<String, dynamic>;
-    } else {
-      selectedPlace = await showDialog<Map<String, dynamic>>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Link Image to Place'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: places.length,
-              itemBuilder: (context, index) {
-                final p = places[index] as Map<String, dynamic>;
-                return ListTile(
-                  title: Text(p['location']?['location_name'] ?? 'Place ${index + 1}'),
-                  onTap: () => Navigator.pop(context, p),
-                );
-              },
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (selectedPlace != null) {
-      try {
-        final tripId = widget.tripId is String ? int.parse(widget.tripId) : widget.tripId;
-        await TripService.uploadGalleryImage(tripId, pickedFile.path, selectedPlace['id'] as int);
-        _loadTripData(); // Refresh
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
-        }
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -293,53 +216,6 @@ class _TripPublicState extends State<TripPublic> {
               ),
             ),
             SizedBox(height: 16,),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Trip Gallery', style: Theme.of(context).textTheme.headlineLarge,),
-                TextButton.icon(
-                  onPressed: _addGalleryPhoto,
-                  icon: const Icon(Icons.add_a_photo_rounded, size: 20),
-                  label: const Text('Add Photo'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10,),
-            if ((_tripData?['gallery'] as List?)?.isEmpty ?? true)
-              Container(
-                height: 120,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outline.withAlpha(30),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Center(
-                  child: Text('No photos added yet'),
-                ),
-              )
-            else
-              SizedBox(
-                height: 120,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: (_tripData!['gallery'] as List).length,
-                  itemBuilder: (context, index) {
-                    final item = (_tripData!['gallery'] as List)[index];
-                    return Container(
-                      width: 140,
-                      margin: const EdgeInsets.only(right: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        image: DecorationImage(
-                          image: NetworkImage(item['pic'] ?? ''),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            const SizedBox(height: 24,),
             Text('Make this trip public?', style: Theme.of(context).textTheme.headlineLarge,),
             ListTile(
               contentPadding: EdgeInsets.zero,

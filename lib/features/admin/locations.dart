@@ -287,7 +287,7 @@ class _LocationsState extends State<Locations> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Locations Management',
+                      'Locations',
                       style: Theme.of(
                         context,
                       ).textTheme.titleLarge?.copyWith(color: Colors.black),
@@ -295,9 +295,8 @@ class _LocationsState extends State<Locations> {
                     const SizedBox(height: 5),
                     Text(
                       'Manage locations',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.black54,
-                        fontSize: 15,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Colors.grey,
                       ),
                     ),
                   ],
@@ -310,345 +309,402 @@ class _LocationsState extends State<Locations> {
                         showDialog(
                           context: context,
                           builder: (BuildContext context) {
-                            return AlertDialog(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                              title: Text("Add New Location"),
+                            return StatefulBuilder(
+                              builder: (context, setDialogState) {
+                                return AlertDialog(
+                                  title: Text("Add New Location"),
+                                  titlePadding: const EdgeInsets.fromLTRB(28, 30, 28, 0),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
+                                  actionsPadding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
 
-                              content: SizedBox(
-                                width: MediaQuery.of(context).size.width * 0.4,
-
-                                // height: MediaQuery.of(context).size.width * 0.3,
-                                child: SingleChildScrollView(
-                                  child: Form(
-                                    key: _formKey,
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          "Location Name *",
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
-                                            color: Color(0xff1a4d8c),
-                                          ),
-                                        ),
-
-                                        TextFormField(
-                                          controller: _nameController,
-                                          decoration: InputDecoration(
-                                            hintText: _focusCity.hasFocus
-                                                ? ""
-                                                : "eg. ESCAPE Penang",
-                                            filled: true,
-                                            fillColor: Colors.grey[200],
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                              BorderRadius.circular(10),
-                                            ),
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                              BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
-                                            ),
-                                            contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 12,
-                                            ),
-                                          ),
-                                          validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
-                                              return 'Please enter the location name';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-
-                                        const SizedBox(height: 15),
-
-                                        Text("City"),
-                                        DropdownButtonFormField<int>(
-                                          initialValue:
-                                          _availableCities.any(
-                                                (city) =>
-                                            city['id'] ==
-                                                _addLocationCityId,
-                                          )
-                                              ? _addLocationCityId
-                                              : null,
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            color: Colors.black54,
-                                          ),
-                                          decoration: InputDecoration(
-                                            hintText: "Select City",
-                                            filled: true,
-                                            fillColor: Colors.grey[200],
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                              BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
-                                            ),
-                                          ),
-                                          // 2. Map from your dynamic list
-                                          items: _availableCities.map((city) {
-                                            return DropdownMenuItem<int>(
-                                              value: city['id'],
-                                              // Use ID as the value
-                                              child: Text(
-                                                city['city_name'],
-                                              ), // Show the name to user
-                                            );
-                                          }).toList(),
-                                          onChanged: (val) {
-                                            setState(() {
-                                              _addLocationCityId = val;
-                                            });
-                                          },
-                                          validator: (value) => value == null
-                                              ? "Please select a city"
-                                              : null,
-                                        ),
-
-                                        const SizedBox(height: 15),
-
-                                        Text("Description"),
-                                        TextFormField(
-                                          maxLines: 3,
-                                          controller: _descController,
-                                          decoration: InputDecoration(
-                                            hintText: _focusDesc.hasFocus
-                                                ? ""
-                                                : "Brief description of the location",
-                                            filled: true,
-                                            fillColor: Colors.grey[200],
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                              BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
-                                            ),
-                                          ),
-                                          validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
-                                              return 'Please enter the location description';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-
-                                        const SizedBox(height: 15),
-
-                                        Text(
-                                          "Tags *",
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xff1a4d8c),
-                                          ),
-                                        ),
-
-                                        SizedBox(height: 3),
-
-                                        Wrap(
+                                  content: SizedBox(
+                                    width: MediaQuery
+                                        .of(context)
+                                        .size
+                                        .width * 0.9,
+                                    child: SingleChildScrollView(
+                                      child: Form(
+                                        key: _formKey,
+                                        child: Column(
                                           spacing: 8,
-                                          runSpacing: 4,
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                           children: [
-                                            PopupMenuButton<String>(
-                                              onSelected: (String tag) {
+                                            Text.rich(
+                                              TextSpan(
+                                                children: [
+                                                  TextSpan(
+                                                      text: "Location Name ",
+                                                      style: Theme
+                                                          .of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                  ),
+                                                  TextSpan(
+                                                      text: "*",
+                                                      style: Theme
+                                                          .of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                          ?.copyWith(
+                                                          color: Theme
+                                                              .of(context)
+                                                              .colorScheme
+                                                              .error
+                                                      )
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            TextFormField(
+                                              controller: _nameController,
+                                              decoration: InputDecoration(
+                                                  hintText: _focusCity.hasFocus
+                                                      ? ""
+                                                      : "eg. ESCAPE Penang",
+                                                  contentPadding: const EdgeInsets
+                                                      .symmetric(vertical: 10,
+                                                      horizontal: 10)
+                                              ),
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
+                                                  return 'Please enter the location name';
+                                                }
+                                                return null;
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text.rich(
+                                              TextSpan(
+                                                children: [
+                                                  TextSpan(
+                                                      text: "City ",
+                                                      style: Theme
+                                                          .of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                  ),
+                                                  TextSpan(
+                                                      text: "*",
+                                                      style: Theme
+                                                          .of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                          ?.copyWith(
+                                                          color: Theme
+                                                              .of(context)
+                                                              .colorScheme
+                                                              .error
+                                                      )
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            DropdownButtonFormField<int>(
+                                              initialValue:
+                                              _availableCities.any(
+                                                    (city) =>
+                                                city['id'] ==
+                                                    _addLocationCityId,
+                                              )
+                                                  ? _addLocationCityId
+                                                  : null,
+                                              style: Theme
+                                                  .of(context)
+                                                  .textTheme
+                                                  .bodyLarge,
+                                              decoration: InputDecoration(
+                                                hintText: "Select City",
+                                                contentPadding: const EdgeInsets
+                                                    .symmetric(vertical: 10,
+                                                    horizontal: 10),
+                                              ),
+                                              // 2. Map from your dynamic list
+                                              items: _availableCities.map((
+                                                  city) {
+                                                return DropdownMenuItem<int>(
+                                                  value: city['id'],
+                                                  // Use ID as the value
+                                                  child: Text(
+                                                    city['city_name'],
+                                                  ), // Show the name to user
+                                                );
+                                              }).toList(),
+                                              onChanged: (val) {
                                                 setState(() {
-                                                  if (newLocationTags.contains(
-                                                    tag,
-                                                  )) {
-                                                    newLocationTags.remove(tag);
-                                                  } else {
-                                                    newLocationTags.add(tag);
-                                                  }
+                                                  _addLocationCityId = val;
                                                 });
                                               },
-                                              itemBuilder: (context) =>
-                                                  _availableTagsFromDB.map((
-                                                      tagMap,
-                                                      ) {
-                                                    final tagName =
-                                                    tagMap['name']
-                                                    as String;
-                                                    return CheckedPopupMenuItem<
-                                                        String
-                                                    >(
-                                                      value: tagName,
-                                                      checked: newLocationTags
-                                                          .contains(tagName),
-                                                      child: Text(tagName),
-                                                    );
-                                                  }).toList(),
-                                              child: Container(
-                                                padding:
-                                                const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 8,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                  BorderRadius.circular(10),
-                                                  border: Border.all(
-                                                    color: const Color(
-                                                      0xff1a4d8c,
+                                              validator: (value) =>
+                                              value == null
+                                                  ? "Please select a city"
+                                                  : null,
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text("Description", style: Theme
+                                                .of(context)
+                                                .textTheme
+                                                .headlineMedium),
+                                            TextFormField(
+                                              maxLines: 3,
+                                              controller: _descController,
+                                              decoration: InputDecoration(
+                                                hintText: _focusDesc.hasFocus
+                                                    ? ""
+                                                    : "Brief description of the location",
+                                                contentPadding: const EdgeInsets
+                                                    .symmetric(vertical: 10,
+                                                    horizontal: 10),
+                                              ),
+                                              validator: (value) {
+                                                if (value == null ||
+                                                    value.isEmpty) {
+                                                  return 'Please enter the location description';
+                                                }
+                                                return null;
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text.rich(
+                                              TextSpan(
+                                                children: [
+                                                  TextSpan(
+                                                      text: "Tags ",
+                                                      style: Theme
+                                                          .of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                  ),
+                                                  TextSpan(
+                                                      text: "*",
+                                                      style: Theme
+                                                          .of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                          ?.copyWith(
+                                                          color: Theme
+                                                              .of(context)
+                                                              .colorScheme
+                                                              .error
+                                                      )
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 4,
+                                              children: [
+                                                PopupMenuButton<String>(
+                                                  onSelected: (String tag) {
+                                                    setDialogState(() {
+                                                      if (newLocationTags.contains(tag)) {
+                                                        newLocationTags.remove(tag);
+                                                      } else {
+                                                        newLocationTags.add(tag);
+                                                      }
+                                                    });
+                                                  },
+                                                  itemBuilder: (context) =>
+                                                      _availableTagsFromDB.map((
+                                                          tagMap,) {
+                                                        final tagName =
+                                                        tagMap['name']
+                                                        as String;
+                                                        return CheckedPopupMenuItem<
+                                                            String
+                                                        >(
+                                                          value: tagName,
+                                                          checked: newLocationTags
+                                                              .contains(
+                                                              tagName),
+                                                          child: Text(tagName),
+                                                        );
+                                                      }).toList(),
+                                                  child: Container(
+                                                    padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 8,
                                                     ),
-                                                    width: 1,
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                      BorderRadius.circular(10),
+                                                      border: Border.all(
+                                                        color: Theme
+                                                            .of(context)
+                                                            .colorScheme
+                                                            .outline,
+                                                      ),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                      MainAxisSize.min,
+                                                      children: [
+                                                        Icon(
+                                                          Icons.add,
+                                                          size: 18,
+                                                          color: Theme
+                                                              .of(context)
+                                                              .colorScheme
+                                                              .primary,
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 4),
+                                                        Text(
+                                                          "Add Tags",
+                                                          style: Theme
+                                                              .of(context)
+                                                              .textTheme
+                                                              .bodyMedium,
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
-                                                child: const Row(
-                                                  mainAxisSize:
-                                                  MainAxisSize.min,
+
+                                                ...newLocationTags.map(
+                                                      (tag) =>
+                                                      Chip(
+                                                        label: Text(
+                                                          tag,
+                                                          style: Theme
+                                                              .of(context)
+                                                              .textTheme
+                                                              .bodyMedium,
+                                                        ),
+                                                        side: BorderSide(
+                                                          color: Theme.of(context).colorScheme.outline,
+                                                          width: 1.0,
+                                                        ),
+                                                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                        shape: RoundedRectangleBorder(
+                                                          borderRadius: BorderRadius.circular(10),
+                                                        ),
+                                                        padding: const EdgeInsets
+                                                            .symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 8,
+                                                        ),
+                                                        onDeleted: () {
+                                                          setDialogState(() {
+                                                            newLocationTags.remove(tag);
+                                                          });
+                                                        },
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+
+                                            const SizedBox(height: 8),
+
+                                            Text("Location Image", style: Theme
+                                                .of(context)
+                                                .textTheme
+                                                .headlineMedium),
+                                            GestureDetector(
+                                              onTap: () async {
+                                                await _pickImage();
+                                                setDialogState(() {});
+                                              },
+                                              child: Container(
+                                                width: double.infinity,
+                                                height: 150,
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                  BorderRadius.circular(15),
+                                                  border: Border.all(
+                                                      color: Theme
+                                                          .of(context)
+                                                          .colorScheme
+                                                          .outline
+                                                  ),
+                                                  image: _selectedImage != null
+                                                      ? DecorationImage(
+                                                    image: FileImage(
+                                                      _selectedImage!,
+                                                    ),
+                                                    fit: BoxFit.cover,
+                                                  )
+                                                      : null,
+                                                ),
+                                                child: Column(
+                                                  mainAxisAlignment: MainAxisAlignment
+                                                      .center,
                                                   children: [
                                                     Icon(
-                                                      Icons.add,
-                                                      size: 18,
-                                                      color: Color(0xff1a4d8c),
+                                                      Icons.upload_rounded,
+                                                      size: 40,
+                                                      color: Colors.grey,
                                                     ),
-                                                    SizedBox(width: 4),
+                                                    const SizedBox(height: 10),
                                                     Text(
-                                                      "Add Tags",
-                                                      style: TextStyle(
-                                                        color: Color(
-                                                          0xff1a4d8c,
-                                                        ),
-                                                      ),
+                                                        "Click to upload or drag and drop",
+                                                        style: Theme
+                                                            .of(context)
+                                                            .textTheme
+                                                            .bodyLarge
+                                                            ?.copyWith(
+                                                          color: Colors.grey,
+                                                        )
                                                     ),
                                                   ],
                                                 ),
                                               ),
                                             ),
-
-                                            ...newLocationTags.map(
-                                                  (tag) => Chip(
-                                                label: Text(
-                                                  tag,
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                                backgroundColor:
-                                                Colors.grey[200],
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                  BorderRadius.circular(10),
-                                                ),
-                                                onDeleted: () {
-                                                  setState(() {
-                                                    newLocationTags.remove(tag);
-                                                  });
-                                                },
-                                              ),
-                                            ),
+                                            // ),
                                           ],
                                         ),
-
-                                        const SizedBox(height: 15),
-
-                                        Text("Location Image"),
-                                        GestureDetector(
-                                          onTap: _pickImage,
-                                          child: Container(
-                                            width: double.infinity,
-                                            height: 120,
-                                            decoration: BoxDecoration(
-                                              color: Colors.grey[100],
-                                              borderRadius:
-                                              BorderRadius.circular(15),
-                                              border: Border.all(
-                                                color: Colors.grey[400]!,
-                                                width: 1.5,
-                                              ),
-                                              image: _selectedImage != null
-                                                  ? DecorationImage(
-                                                image: FileImage(
-                                                  _selectedImage!,
-                                                ),
-                                                fit: BoxFit.cover,
-                                              )
-                                                  : null,
-                                            ),
-                                            child: Column(
-                                              mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                              children: [
-                                                Icon(
-                                                  Icons.cloud_upload_outlined,
-                                                  size: 40,
-                                                  color: Colors.grey[600],
-                                                ),
-                                                const SizedBox(height: 10),
-                                                Text(
-                                                  "Click to upload or drag and drop",
-                                                  style: TextStyle(
-                                                    color: Colors.grey[600],
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                  actions: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: () async {
+                                              if (_formKey.currentState!
+                                                  .validate()) {
+                                                await _addLocationInfo();
+                                              }
+                                            },
+                                            child: const Text(
+                                                "+  New Location"),
                                           ),
                                         ),
-                                        // ),
+                                        SizedBox(width: 16),
+                                        OutlinedButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context),
+                                          style: OutlinedButton.styleFrom(
+                                              padding: const EdgeInsets
+                                                  .symmetric(
+                                                  horizontal: 26, vertical: 20)
+                                          ),
+                                          child: const Text("Cancel"),
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                ),
-                              ),
-                              actions: [
-                                ElevatedButton(
-                                  onPressed: () async {
-                                    if (_formKey.currentState!.validate()) {
-                                      await _addLocationInfo();
-                                    }
-                                  },
-                                  child: const Text("+  Add A New Location"),
-                                ),
-
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xff1a4d8c),
-
-                                    side: const BorderSide(
-                                      color: Color(0xff1a4d8c),
-                                      width: 1,
-                                    ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                      vertical: 20,
-                                    ),
-                                  ),
-                                  child: const Text("Cancel"),
-                                ),
-                              ],
+                                  ],
+                                  actionsAlignment: MainAxisAlignment.center,
+                                );
+                              }
                             );
                           },
                         );
                       },
-
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: Size(20, 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                      child: const Text("+ Add New Location"),
+                      child: const Text("+  New Location"),
                     ),
                   ],
                 ),
@@ -676,7 +732,7 @@ class _LocationsState extends State<Locations> {
                   ],
                 ),
 
-                SizedBox(height: 10),
+                SizedBox(height: 20),
                 // tags popup menu
                 Row(
                   children: [
@@ -707,35 +763,25 @@ class _LocationsState extends State<Locations> {
                           _dashboardFilterTags.isEmpty
                               ? "Tags"
                               : "Tags (${_dashboardFilterTags.length})",
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.white,
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F7D5A),
-                          foregroundColor: Color(0xfff2f3f4),
-
-                          minimumSize: Size(20, 10),
+                          backgroundColor: Theme.of(context).colorScheme.secondary,
+                          padding: EdgeInsets.symmetric(horizontal: 34, vertical: 14),
                           side: const BorderSide(color: Colors.transparent),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.circular(13),
-                          ),
                         ),
                         icon: Icon(
                           Icons.keyboard_arrow_down,
-                          color: Color(0xfff2f3f4),
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
+                        iconAlignment: IconAlignment.end,
                       ),
                     ),
 
-                    SizedBox(width: 15),
-                    // location pup up menu
+                    SizedBox(width: 20),
+                    // location pop up menu
                     PopupMenuButton<int>(
                       offset: const Offset(0, 65),
                       onSelected: (int cityId) {
@@ -761,31 +807,20 @@ class _LocationsState extends State<Locations> {
                           _selectedCityIds.isEmpty
                               ? "City"
                               : "City (${_selectedCityIds.length})",
-                          // Now dynamic!
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.white,
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onPrimary
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F7D5A),
-                          foregroundColor: Color(0xfff2f3f4),
-
-                          minimumSize: Size(20, 10),
+                          backgroundColor: Theme.of(context).colorScheme.secondary,
+                          padding: EdgeInsets.symmetric(horizontal: 34, vertical: 14),
                           side: const BorderSide(color: Colors.transparent),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.circular(13),
-                          ),
                         ),
                         icon: Icon(
                           Icons.keyboard_arrow_down,
-                          color: Color(0xfff2f3f4),
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
+                        iconAlignment: IconAlignment.end,
                       ),
                     ),
                   ],
@@ -810,7 +845,7 @@ class _LocationsState extends State<Locations> {
                       crossAxisCount: 2,
                       crossAxisSpacing: 15,
                       mainAxisSpacing: 15,
-                      childAspectRatio: 0.70,
+                      childAspectRatio: 0.55,
                     ),
                     itemBuilder: (context, index) {
                       final location = _filteredLocations[index];
@@ -871,6 +906,7 @@ class _LocationsState extends State<Locations> {
                                         (context, error, stackTrace) =>
                                         Container(
                                           height: 180,
+                                          width: double.infinity,
                                           color: Colors.grey[200],
                                           child: const Icon(
                                             Icons.broken_image,
@@ -882,27 +918,22 @@ class _LocationsState extends State<Locations> {
                                 Padding(
                                   padding: const EdgeInsets.all(12.0),
                                   child: Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                    spacing: 4,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         locationName,
-                                        maxLines: 1,
+                                        style: Theme.of(context).textTheme.titleMedium,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 25,
-                                          fontWeight: FontWeight.bold,
-                                        ),
                                       ),
                                       Text(
                                         cityName,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(
-                                            0xff1a4d8c,
-                                          ).withOpacity(0.6),
+                                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                            color: Theme.of(context).colorScheme.primary.withAlpha(120)
                                         ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
                                   ),

@@ -230,7 +230,7 @@ class _CitiesState extends State<Cities> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Cities Management',
+                      'Cities',
                       style: Theme.of(
                         context,
                       ).textTheme.titleLarge?.copyWith(color: Colors.black),
@@ -238,8 +238,8 @@ class _CitiesState extends State<Cities> {
                     const SizedBox(height: 5),
                     Text(
                       'Manage cities and region',
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        color: Colors.black54,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Colors.grey,
                       ),
                     ),
                   ],
@@ -253,29 +253,35 @@ class _CitiesState extends State<Cities> {
                           context: context,
                           builder: (BuildContext context) {
                             return AlertDialog(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
-                              ),
                               title: Text("Add New City"),
+                              titlePadding: const EdgeInsets.fromLTRB(28, 30, 28, 0),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
+                              actionsPadding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
 
                               content: SizedBox(
-                                width: MediaQuery.of(context).size.width * 0.4,
-
-                                // height: MediaQuery.of(context).size.width * 0.3,
+                                width: MediaQuery.of(context).size.width * 0.9,
                                 child: SingleChildScrollView(
                                   child: Form(
                                     key: _formKey,
                                     child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                      spacing: 8,
+                                      mainAxisSize: MainAxisSize.max,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          "City Name *",
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
-                                            color: Color(0xff1a4d8c),
+                                        Text.rich(
+                                          TextSpan(
+                                            children: [
+                                              TextSpan(
+                                                text: "City Name ",
+                                                style: Theme.of(context).textTheme.headlineMedium
+                                              ),
+                                              TextSpan(
+                                                text: "*",
+                                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                                  color: Theme.of(context).colorScheme.error
+                                                )
+                                              ),
+                                            ],
                                           ),
                                         ),
 
@@ -285,58 +291,41 @@ class _CitiesState extends State<Cities> {
                                             hintText: _focusCity.hasFocus
                                                 ? ""
                                                 : "eg. Kuala Lumpur",
-                                            filled: true,
-                                            fillColor: Colors.grey[200],
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
-                                            ),
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 12,
-                                                ),
+                                            contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10)
                                           ),
                                           validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
+                                            if (value == null || value.isEmpty) {
                                               return 'Please enter the city name';
                                             }
                                             return null;
                                           },
                                         ),
 
-                                        const SizedBox(height: 15),
+                                        const SizedBox(height: 8),
 
-                                        Text("State"),
-                                        DropdownButtonFormField<String>(
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            color: Colors.black54,
+                                        Text.rich(
+                                          TextSpan(
+                                            children: [
+                                              TextSpan(
+                                                  text: "State ",
+                                                  style: Theme.of(context).textTheme.headlineMedium
+                                              ),
+                                              TextSpan(
+                                                  text: "*",
+                                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                                      color: Theme.of(context).colorScheme.error
+                                                  )
+                                              ),
+                                            ],
                                           ),
+                                        ),
+                                        DropdownButtonFormField<String>(
+                                          style: Theme.of(context).textTheme.bodyLarge,
                                           decoration: InputDecoration(
                                             hintText: _focusState.hasFocus
                                                 ? ""
                                                 : "Select State",
-                                            filled: true,
-                                            fillColor: Colors.grey[200],
-
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
-                                            ),
+                                            contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                                           ),
                                           items: malaysianStates.map((
                                             String state,
@@ -356,9 +345,9 @@ class _CitiesState extends State<Cities> {
                                               : null,
                                         ),
 
-                                        const SizedBox(height: 15),
+                                        const SizedBox(height: 8),
 
-                                        Text("Description"),
+                                        Text("Description", style: Theme.of(context).textTheme.headlineMedium,),
                                         TextFormField(
                                           controller: descController,
                                           maxLines: 4,
@@ -367,16 +356,7 @@ class _CitiesState extends State<Cities> {
                                             hintText: _focusDesc.hasFocus
                                                 ? ""
                                                 : "Brief description of the city",
-                                            filled: true,
-                                            fillColor: Colors.grey[200],
-                                            enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              borderSide: BorderSide(
-                                                color: Colors.grey,
-                                                width: 1,
-                                              ),
-                                            ),
+                                            contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                                           ),
                                           validator: (value) {
                                             if (value == null ||
@@ -387,21 +367,19 @@ class _CitiesState extends State<Cities> {
                                           },
                                         ),
 
-                                        const SizedBox(height: 15),
+                                        const SizedBox(height: 8),
 
-                                        Text("City Image"),
+                                        Text("City Image", style: Theme.of(context).textTheme.headlineMedium,),
                                         GestureDetector(
                                           onTap: _pickImage,
                                           child: Container(
                                             width: double.infinity,
                                             height: 150,
                                             decoration: BoxDecoration(
-                                              color: Colors.grey[100],
                                               borderRadius:
                                                   BorderRadius.circular(15),
                                               border: Border.all(
-                                                color: Colors.grey[400]!,
-                                                width: 1.5,
+                                                color: Theme.of(context).colorScheme.outline
                                               ),
                                               image: _selectedImage != null
                                                   ? DecorationImage(
@@ -413,67 +391,55 @@ class _CitiesState extends State<Cities> {
                                                   : null,
                                             ),
                                             child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
+                                              mainAxisAlignment: MainAxisAlignment.center,
                                               children: [
                                                 Icon(
-                                                  Icons.cloud_upload_outlined,
+                                                  Icons.upload_rounded,
                                                   size: 40,
-                                                  color: Colors.grey[600],
+                                                  color: Colors.grey,
                                                 ),
                                                 const SizedBox(height: 10),
                                                 Text(
                                                   "Click to upload or drag and drop",
-                                                  style: TextStyle(
-                                                    color: Colors.grey[600],
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
+                                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                                    color: Colors.grey,
+                                                  )
                                                 ),
                                               ],
                                             ),
                                           ),
                                         ),
-                                        // ),
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
                               actions: [
-                                ElevatedButton(
-                                  onPressed: _addCityInfo,
-                                  child: const Text("+  Add A New City"),
-                                ),
-
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xff1a4d8c),
-
-                                    side: const BorderSide(
-                                      color: Color(0xff1a4d8c),
-                                      width: 1,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: _addCityInfo,
+                                        child: const Text("+  New City"),
+                                      ),
                                     ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                      vertical: 20,
+                                    SizedBox(width: 16),
+                                    OutlinedButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20)
+                                      ),
+                                      child: const Text("Cancel"),
                                     ),
-                                  ),
-                                  child: const Text("Cancel"),
+                                  ],
                                 ),
                               ],
+                              actionsAlignment: MainAxisAlignment.center,
                             );
                           },
                         );
                       },
-
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: Size(20, 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                      child: const Text("+  Add A New City"),
+                      child: const Text("+  New City"),
                     ),
                   ],
                 ),
@@ -493,7 +459,6 @@ class _CitiesState extends State<Cities> {
                         decoration: InputDecoration(
                           hintText: 'Search city...',
                           prefixIcon: Icon(Icons.search),
-                          border: OutlineInputBorder(),
                         ),
                       ),
                     ),
@@ -501,7 +466,7 @@ class _CitiesState extends State<Cities> {
                   ],
                 ),
 
-                SizedBox(height: 10),
+                SizedBox(height: 20),
                 Row(
                   children: [
                     // status pup up menu
@@ -520,7 +485,7 @@ class _CitiesState extends State<Cities> {
                             value: state,
                             child: Text(
                               state,
-                              style: const TextStyle(fontSize: 14),
+                              style: Theme.of(context).textTheme.bodyLarge,
                             ),
                           );
                         }).toList();
@@ -529,30 +494,20 @@ class _CitiesState extends State<Cities> {
                         onPressed: null,
                         label: Text(
                           "State",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.white,
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.onPrimary
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F7D5A),
-                          foregroundColor: Color(0xfff2f3f4),
-
-                          minimumSize: Size(20, 10),
+                          backgroundColor: Theme.of(context).colorScheme.secondary,
+                          padding: EdgeInsets.symmetric(horizontal: 34, vertical: 14),
                           side: const BorderSide(color: Colors.transparent),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.circular(13),
-                          ),
                         ),
                         icon: Icon(
                           Icons.keyboard_arrow_down,
-                          color: Color(0xfff2f3f4),
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
+                        iconAlignment: IconAlignment.end,
                       ),
                     ),
                   ],
@@ -576,7 +531,7 @@ class _CitiesState extends State<Cities> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 15,
                   mainAxisSpacing: 15,
-                  childAspectRatio: 0.5,
+                  childAspectRatio: 0.55,
                 ),
                 itemBuilder: (context, index) {
                   final city = _filteredCities[index];
@@ -638,17 +593,24 @@ class _CitiesState extends State<Cities> {
                               ),
                             ),
                             Padding(
-                              padding: const EdgeInsets.all(.0),
+                              padding: const EdgeInsets.all(12.0),
                               child: Column(
+                                spacing: 4,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     city_name,
                                     style: Theme.of(context).textTheme.titleMedium,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
                                     state_name,
-                                    style: Theme.of(context).textTheme.headlineMedium,
+                                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary.withAlpha(120)
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ],
                               ),
